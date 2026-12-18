@@ -45,7 +45,19 @@ function isEventTicketOrder(order: Order) {
 }
 
 function needsPaymentAction(order: Order) {
-  return order.payment.status === "pending" || order.payment.status === "awaiting_verification";
+  return (
+    order.status !== "cancelled" &&
+    (order.payment.status === "pending" || order.payment.status === "awaiting_verification")
+  );
+}
+
+/** Memberships and digital products: nothing to pack or ship. */
+function isDigitalOrder(order: Order) {
+  if (order.shippingAddress?.line1?.startsWith("Digital")) return true;
+  return (
+    order.items.length > 0 &&
+    order.items.every((item) => item.productSlug === "juegotodo-pro" || Boolean(resolveProduct(item.productSlug)?.digital))
+  );
 }
 
 function isFulfilling(order: Order) {
@@ -103,12 +115,13 @@ function formatDate(value: string) {
 function nextFulfillmentAction(order: Order): { status: OrderStatus; label: string } | null {
   if (order.status === "cancelled" || order.status === "delivered") return null;
   if (needsPaymentAction(order)) return null;
+  if (isDigitalOrder(order)) return { status: "delivered", label: "Mark complete" };
   if (order.status === "payment_received" || order.status === "pending") {
-    return { status: "processing", label: "Start Fulfillment" };
+    return { status: "processing", label: "Start packing" };
   }
-  if (order.status === "processing") return { status: "packed", label: "Mark Packed" };
-  if (order.status === "packed") return { status: "shipped", label: "Mark Shipped" };
-  if (order.status === "shipped") return { status: "delivered", label: "Mark Delivered" };
+  if (order.status === "processing") return { status: "packed", label: "Mark packed" };
+  if (order.status === "packed") return { status: "shipped", label: "Mark shipped" };
+  if (order.status === "shipped") return { status: "delivered", label: "Mark delivered" };
   return null;
 }
 
@@ -338,6 +351,8 @@ export function AdminStoreOrdersPanel({
             const next = nextFulfillmentAction(order);
             const tracking = trackingDraft[order.id] ?? order.trackingNumber ?? "";
             const busy = busyId === order.id;
+            const digital = isDigitalOrder(order);
+            const closed = order.status === "cancelled" || order.status === "delivered";
 
             return (
               <article className="rounded-[1.5rem] border border-white/10 bg-white/[0.02] p-5 sm:p-6" key={order.id}>
@@ -366,7 +381,11 @@ export function AdminStoreOrdersPanel({
                     </p>
                     <p className="mt-1 text-xs text-amber-200/90">
                       Payment:{" "}
-                      {order.payment.expiredAt ? "Expired (not paid in 1 hour)" : paymentStatusLabels[order.payment.status]}
+                      {order.payment.expiredAt
+                        ? "Expired (not paid in 1 hour)"
+                        : order.status === "cancelled" && order.payment.status !== "approved"
+                          ? "Not paid"
+                          : paymentStatusLabels[order.payment.status]}
                     </p>
                     {order.payment.lastFailure && order.payment.status !== "approved" ? (
                       <p className="mt-1 max-w-xs text-xs text-red-300 lg:ml-auto">
@@ -390,6 +409,12 @@ export function AdminStoreOrdersPanel({
                   ))}
                 </ul>
 
+                {digital ? (
+                  <p className="mt-4 rounded-2xl border border-white/5 bg-black/20 px-3 py-2.5 text-sm text-zinc-400">
+                    Digital — nothing to ship.
+                    {order.shippingAddress?.phone ? ` Phone: ${order.shippingAddress.phone}` : ""}
+                  </p>
+                ) : order.status !== "cancelled" ? (
                 <div className="mt-4 grid gap-3 rounded-2xl border border-white/5 bg-black/20 p-3 text-sm text-zinc-400 sm:grid-cols-2">
                   <div>
                     <p className="text-[0.55rem] font-black uppercase tracking-[0.14em] text-zinc-600">Ship To</p>
@@ -425,7 +450,11 @@ export function AdminStoreOrdersPanel({
                   </div>
                 </div>
 
+                ) : null}
+
+                {closed ? null : (
                 <div className="mt-4 flex flex-col gap-3 border-t border-white/10 pt-4">
+                  {digital ? null : (
                   <label className="block max-w-md">
                     <span className="text-[0.55rem] font-black uppercase tracking-[0.14em] text-zinc-500">
                       Tracking number
@@ -439,6 +468,7 @@ export function AdminStoreOrdersPanel({
                       value={tracking}
                     />
                   </label>
+                  )}
 
                   <div className="flex flex-wrap gap-2">
                     {needsPaymentAction(order) ? (
@@ -450,7 +480,7 @@ export function AdminStoreOrdersPanel({
                           type="button"
                         >
                           <CheckCircle2 size={14} aria-hidden />
-                          Approve Payment
+                          Approve payment
                         </button>
                         <button
                           className="inline-flex items-center gap-2 rounded-full border border-red-500/30 px-4 py-2 text-[0.62rem] font-black uppercase tracking-[0.14em] text-red-300 transition hover:bg-red-500/10 disabled:opacity-60"
@@ -459,7 +489,7 @@ export function AdminStoreOrdersPanel({
                           type="button"
                         >
                           <XCircle size={14} aria-hidden />
-                          Reject Payment
+                          Reject payment
                         </button>
                       </>
                     ) : null}
@@ -489,22 +519,23 @@ export function AdminStoreOrdersPanel({
                         onClick={() => void setStatus(order.id, "cancelled", tracking)}
                         type="button"
                       >
-                        Cancel Order
+                        Cancel order
                       </button>
                     ) : null}
 
-                    {order.status === "shipped" || order.trackingNumber ? (
+                    {!digital && (order.status === "shipped" || order.trackingNumber) ? (
                       <button
                         className="rounded-full border border-white/10 px-4 py-2 text-[0.62rem] font-black uppercase tracking-[0.14em] text-zinc-400 transition hover:text-white disabled:opacity-60"
                         disabled={busy || !tracking.trim()}
                         onClick={() => void setStatus(order.id, order.status, tracking)}
                         type="button"
                       >
-                        Save Tracking
+                        Save tracking
                       </button>
                     ) : null}
                   </div>
                 </div>
+                )}
               </article>
             );
           })}

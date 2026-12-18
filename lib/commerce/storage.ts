@@ -13,9 +13,9 @@ import { generatePaymentReference } from "@/lib/commerce/pricing";
 import { calculateLineItems } from "@/lib/commerce/pricing";
 import { isPlatformOwnerEmail } from "@/lib/auth/platform-owners";
 import type { AccountType, UserProfile } from "@/lib/auth/types";
+import { adminFetch } from "@/lib/auth/admin-fetch";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import {
-  approveSupabaseOrderPayment,
   createSupabaseOrder,
   fetchAllOrders,
   fetchOrderById,
@@ -23,9 +23,7 @@ import {
   fetchUserOrders,
   isSupabaseAdmin,
   markNotificationReadRemote,
-  rejectSupabaseOrderPayment,
   saveUserCommerceDataRemote,
-  updateSupabaseOrderStatus,
   upsertNotification,
 } from "@/lib/commerce/supabase";
 
@@ -268,9 +266,24 @@ export async function createOrder(input: {
   return order;
 }
 
+/** Admin order changes go through the server so the customer's notification can be written too. */
+async function patchAdminOrder(body: {
+  orderId: string;
+  action: "approve_payment" | "reject_payment" | "set_status";
+  status?: OrderStatus;
+  trackingNumber?: string;
+}): Promise<Order> {
+  const response = await adminFetch("/api/admin/orders", { method: "PATCH", body: JSON.stringify(body) });
+  const payload = (await response.json().catch(() => ({}))) as { order?: Order; error?: string };
+  if (!response.ok || !payload.order) {
+    throw new Error(payload.error || "Couldn’t update the order. Try again.");
+  }
+  return payload.order;
+}
+
 export async function approveOrderPayment(orderId: string): Promise<Order> {
   if (isSupabaseConfigured()) {
-    return approveSupabaseOrderPayment(orderId);
+    return patchAdminOrder({ orderId, action: "approve_payment" });
   }
 
   return updateOrderLocal(orderId, (order) => {
@@ -290,7 +303,7 @@ export async function approveOrderPayment(orderId: string): Promise<Order> {
 
 export async function rejectOrderPayment(orderId: string): Promise<Order> {
   if (isSupabaseConfigured()) {
-    return rejectSupabaseOrderPayment(orderId);
+    return patchAdminOrder({ orderId, action: "reject_payment" });
   }
 
   return updateOrderLocal(orderId, (order) => {
@@ -314,7 +327,7 @@ export async function updateOrderStatus(
   trackingNumber?: string,
 ): Promise<Order> {
   if (isSupabaseConfigured()) {
-    return updateSupabaseOrderStatus(orderId, status, trackingNumber);
+    return patchAdminOrder({ orderId, action: "set_status", status, trackingNumber });
   }
 
   return updateOrderLocal(orderId, (order) => ({

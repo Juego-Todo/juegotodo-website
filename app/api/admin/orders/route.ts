@@ -50,7 +50,7 @@ export async function PATCH(request: Request) {
     return admin.response;
   }
 
-  const body = (await request.json()) as {
+  const body = (await request.json().catch(() => ({}))) as {
     orderId?: string;
     action?: "approve_payment" | "reject_payment" | "set_status";
     status?: OrderStatus;
@@ -81,6 +81,16 @@ export async function PATCH(request: Request) {
   let trackingNumber = body.trackingNumber?.trim() || current.trackingNumber || null;
   let notificationTitle = "Order Updated";
   let notificationBody = `Order ${current.payment.referenceNumber} was updated.`;
+
+  if (
+    (body.action === "approve_payment" || body.action === "reject_payment") &&
+    (current.status === "cancelled" || current.payment.status === "approved" || current.payment.status === "rejected")
+  ) {
+    return NextResponse.json(
+      { error: "This payment was already handled. Refresh to see the latest status." },
+      { status: 409 },
+    );
+  }
 
   if (body.action === "approve_payment") {
     nextPayment = {

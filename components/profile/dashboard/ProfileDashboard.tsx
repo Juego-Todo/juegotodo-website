@@ -299,13 +299,16 @@ export function ProfileDashboard({
 
         {credentialPinned && credentialCard ? (
           <div className="lg:hidden">{credentialCard}</div>
-        ) : mobileTab === "settings" ? (
-          <div className="space-y-6 lg:hidden">
-            <OpsBrandHeader subtitle="Account profile and preferences" title="Juego Todo Settings" />
-            {settingsContent}
-          </div>
         ) : (
           <>
+            {/* Phone: Settings gets its own screen. Desktop keeps the full workspace below. */}
+            {mobileTab === "settings" ? (
+              <div className="space-y-6 lg:hidden">
+                <OpsBrandHeader subtitle="Account profile and preferences" title="Juego Todo Settings" />
+                {settingsContent}
+              </div>
+            ) : null}
+            <div className={mobileTab === "settings" ? "hidden space-y-8 lg:block" : "space-y-8"}>
             {isShopWorkspace ? (
               <OpsBrandHeader subtitle="Official store operations" title="Juego Todo Shop" />
             ) : isTicketsWorkspace ? (
@@ -495,12 +498,13 @@ export function ProfileDashboard({
                     ) : null}
 
                     {activeTab === "settings" ? (
-                      <div>{settingsContent}</div>
+                      <div className="hidden lg:block">{settingsContent}</div>
                     ) : null}
                   </motion.div>
                 </AnimatePresence>
               </>
             )}
+            </div>
           </>
         )}
       </div>

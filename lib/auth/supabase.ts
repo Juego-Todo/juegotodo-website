@@ -391,7 +391,7 @@ export async function updateSupabaseProfile(userId: string, input: ProfileUpdate
     .from("profiles")
     .update({
       full_name: input.fullName.trim(),
-      account_type: input.accountType,
+      ...(input.accountType ? { account_type: input.accountType } : {}),
       gym: input.gym.trim(),
       city: input.city.trim(),
       bio: input.bio.trim(),

@@ -218,7 +218,6 @@ export function UserProfilePage() {
       "official-tools": "/admin/officials",
       "council-tools": "/admin/grand-council",
       notifications: "/admin/announcements",
-      settings: "/admin/settings",
     };
 
     const route = tab ? adminRouteMap[resolveSection(tab)] : undefined;
@@ -242,7 +241,9 @@ export function UserProfilePage() {
               ? "members"
               : searchParams.get("tab") === "latayanology"
                 ? "latayanology"
-                : null;
+                : searchParams.get("tab") === "settings"
+                  ? "settings"
+                  : null;
   const [lastAdminTabDirective, setLastAdminTabDirective] = useState<string | null>(null);
 
   if (adminTabDirective && adminTabDirective !== lastAdminTabDirective) {
@@ -263,6 +264,8 @@ export function UserProfilePage() {
       setActiveTab("members");
     } else if (adminTabDirective === "latayanology") {
       setActiveTab("latayanology");
+    } else if (adminTabDirective === "settings") {
+      setActiveTab("settings");
     }
   }
 
@@ -450,7 +453,8 @@ export function UserProfilePage() {
     setActiveTab("overview");
   }
 
-  const hubSections: ProfileSectionId[] = ["overview", "profile", "dashboard", "membership"];
+  // "settings" is a workspace tab, not a deep section with its own panel.
+  const hubSections: ProfileSectionId[] = ["overview", "profile", "dashboard", "membership", "settings"];
   const isDeepSection = !hubSections.includes(activeSection);
 
   const documentsContent = memberRecord.canAccessOpsTabs ? null : (

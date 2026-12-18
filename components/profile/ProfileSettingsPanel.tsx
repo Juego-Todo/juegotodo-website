@@ -15,6 +15,7 @@ const inputClassName =
   "w-full rounded-2xl border border-white/10 bg-black/50 px-4 py-3 text-white outline-none ring-red-500/40 focus:ring-4";
 const labelClassName = "mb-2 block text-xs font-black uppercase tracking-[0.18em] text-zinc-400";
 const sectionLabelClassName = "text-[0.62rem] font-black uppercase tracking-[0.2em] text-zinc-500";
+const cardClassName = "rounded-[1.5rem] border border-white/10 bg-white/[0.02] p-5 sm:p-6";
 
 const LIMITS = { fullName: 120, city: 80, gym: 120, bio: 500 } as const;
 
@@ -59,19 +60,11 @@ function PasswordSection() {
   }
 
   return (
-    <form
-      className="mt-8 space-y-4 border-t border-white/10 pt-6"
-      onSubmit={(event) => void handleSubmit(event)}
-    >
-      <div>
-        <p className={sectionLabelClassName}>Password</p>
-        <p className="mt-2 text-sm text-zinc-400">
-          Set a new password for signing in with your email. If you sign in with Google, this adds a password too.
-        </p>
-      </div>
+    <form className={`${cardClassName} space-y-4`} onSubmit={(event) => void handleSubmit(event)}>
+      <p className={sectionLabelClassName}>Password</p>
       {/* Lets password managers attach the new password to the right account. */}
       <input autoComplete="username" className="hidden" readOnly tabIndex={-1} type="email" value={email} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <label className="block">
           <span className={labelClassName}>New password</span>
           <input
@@ -80,6 +73,7 @@ function PasswordSection() {
             maxLength={72}
             minLength={8}
             onChange={(event) => setPassword(event.target.value)}
+            placeholder="At least 8 characters"
             type="password"
             value={password}
           />
@@ -96,7 +90,6 @@ function PasswordSection() {
           />
         </label>
       </div>
-      <p className="text-xs text-zinc-500">At least 8 characters.</p>
       {message ? (
         <p className="text-sm text-emerald-300" role="status">
           {message}
@@ -113,7 +106,7 @@ function PasswordSection() {
         type="submit"
       >
         <KeyRound className="mr-2" size={16} aria-hidden />
-        <span className="text-xs font-black">{saving ? "Changing…" : "Change Password"}</span>
+        <span className="text-xs font-black">{saving ? "Changing…" : "Change password"}</span>
       </button>
     </form>
   );
@@ -204,58 +197,35 @@ export function ProfileSettingsPanel({
 
   return (
     <MotionSection>
-      <div className="rounded-[1.75rem] border border-white/10 bg-white/[0.02] p-5 sm:p-8">
-        <form onSubmit={(event) => void handleSubmit(event)}>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <form className={cardClassName} onSubmit={(event) => void handleSubmit(event)}>
           <p className={sectionLabelClassName}>Profile</p>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
-            Manage your profile details. The same settings are available for every member role.
-          </p>
-
-          <dl className="mt-8 grid gap-4 sm:grid-cols-2">
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-black/35 p-4">
-              <dt className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Email</dt>
-              <dd className="mt-2 break-all text-sm font-semibold text-white">{user.email}</dd>
+          <div className="mt-4 space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block">
+                <span className={labelClassName}>Full name</span>
+                <input
+                  autoComplete="name"
+                  className={inputClassName}
+                  maxLength={LIMITS.fullName}
+                  onChange={edit(setFullName)}
+                  required
+                  value={fullName}
+                />
+              </label>
+              <label className="block">
+                <span className={labelClassName}>City</span>
+                <input
+                  autoComplete="address-level2"
+                  className={inputClassName}
+                  maxLength={LIMITS.city}
+                  onChange={edit(setCity)}
+                  value={city}
+                />
+              </label>
             </div>
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-black/35 p-4">
-              <dt className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Username</dt>
-              <dd className="mt-2 break-all text-sm font-semibold text-white">
-                {user.username ? formatUsername(user.username) : "Not set"}
-              </dd>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-black/35 p-4 sm:col-span-2 sm:max-w-sm">
-              <dt className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Account Type</dt>
-              <dd className="mt-2 text-sm font-semibold text-white">{accountTypeLabel}</dd>
-            </div>
-          </dl>
-          <p className="mt-3 text-xs text-zinc-500">
-            To change your email, username or account type, contact a Juego Todo administrator.
-          </p>
-
-          <div className="mt-8 space-y-4 border-t border-white/10 pt-6">
-            <p className={sectionLabelClassName}>Profile Details</p>
             <label className="block">
-              <span className={labelClassName}>Full name</span>
-              <input
-                autoComplete="name"
-                className={inputClassName}
-                maxLength={LIMITS.fullName}
-                onChange={edit(setFullName)}
-                required
-                value={fullName}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClassName}>City</span>
-              <input
-                autoComplete="address-level2"
-                className={inputClassName}
-                maxLength={LIMITS.city}
-                onChange={edit(setCity)}
-                value={city}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClassName}>Gym / Club</span>
+              <span className={labelClassName}>Gym or club</span>
               <input
                 autoComplete="organization"
                 className={inputClassName}
@@ -279,38 +249,57 @@ export function ProfileSettingsPanel({
           </div>
 
           {message ? (
-            <p className="mt-4 text-sm text-emerald-300" role="status">
+            <p className="mt-2 text-sm text-emerald-300" role="status">
               {message}
             </p>
           ) : null}
           {error ? (
-            <p className="mt-4 text-sm text-red-300" role="alert">
+            <p className="mt-2 text-sm text-red-300" role="alert">
               {error}
             </p>
           ) : null}
 
           <button
-            className="mt-6 inline-flex min-h-12 items-center rounded-full bg-red-600 px-6 py-3 text-xs font-black uppercase tracking-[0.18em] text-white transition hover:bg-red-500 disabled:opacity-60"
+            className="mt-4 inline-flex min-h-11 items-center rounded-full bg-red-600 px-6 text-xs font-black uppercase tracking-[0.18em] text-white transition hover:bg-red-500 disabled:opacity-50"
             disabled={saving || !dirty}
             type="submit"
           >
-            <span className="text-xs font-black">{saving ? "Saving..." : "Save Settings"}</span>
+            <span className="text-xs font-black">{saving ? "Saving…" : "Save changes"}</span>
           </button>
         </form>
 
-        <PasswordSection />
+        <div className="space-y-5">
+          <div className={cardClassName}>
+            <p className={sectionLabelClassName}>Account</p>
+            <dl className="mt-3 divide-y divide-white/10">
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-zinc-400">Email</dt>
+                <dd className="min-w-0 truncate text-right text-sm font-semibold text-white">{user.email}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-zinc-400">Username</dt>
+                <dd className="min-w-0 truncate text-right text-sm font-semibold text-white">
+                  {user.username ? formatUsername(user.username) : "Not set"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-4 py-3">
+                <dt className="text-sm text-zinc-400">Account type</dt>
+                <dd className="text-right text-sm font-semibold text-white">{accountTypeLabel}</dd>
+              </div>
+            </dl>
+            <p className="mt-2 text-xs text-zinc-500">Need to change these? Ask a Juego Todo admin.</p>
+          </div>
 
-        <div className="mt-8 border-t border-white/10 pt-6">
-          <p className={sectionLabelClassName}>Session</p>
-          <p className="mt-2 text-sm text-zinc-400">Sign out of your JTGC account on this device.</p>
+          <PasswordSection />
+
           <button
-            className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full border border-white/15 bg-black/40 px-5 py-2.5 text-xs font-black uppercase tracking-[0.18em] text-white transition hover:border-red-500/40 disabled:opacity-60"
+            className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-white/15 bg-black/40 px-5 text-xs font-black uppercase tracking-[0.18em] text-white transition hover:border-red-500/40 disabled:opacity-60"
             disabled={signingOut}
             onClick={() => void handleLogout()}
             type="button"
           >
             <LogOut className="mr-2" size={16} aria-hidden />
-            <span className="text-xs font-black">{signingOut ? "Signing out…" : "Sign Out"}</span>
+            <span className="text-xs font-black">{signingOut ? "Signing out…" : "Sign out"}</span>
           </button>
         </div>
       </div>

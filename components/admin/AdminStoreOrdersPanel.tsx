@@ -221,17 +221,26 @@ export function AdminStoreOrdersPanel({
       ? "Review ticket purchases from members, verify payment, and mark delivery complete."
       : "See every customer order, approve payment, and update fulfillment as items are packed and shipped.";
 
-  const filters: { id: OrderFilter; label: string }[] = [
-    { id: "needs_action", label: `Needs Action (${counts.needs_action})` },
-    { id: "awaiting_payment", label: `Awaiting Payment (${counts.awaiting_payment})` },
-    { id: "fulfilling", label: `Fulfilling (${counts.fulfilling})` },
-    { id: "shipped", label: `Shipped (${counts.shipped})` },
-    { id: "delivered", label: `Delivered (${counts.delivered})` },
-    { id: "all", label: `All (${counts.all})` },
-  ];
+  const filters: { id: OrderFilter; label: string; count: number }[] = (
+    mode === "tickets"
+      ? [
+          { id: "needs_action", label: "Needs action", count: counts.needs_action },
+          { id: "awaiting_payment", label: "Awaiting payment", count: counts.awaiting_payment },
+          { id: "delivered", label: "Issued", count: counts.delivered },
+          { id: "all", label: "All", count: counts.all },
+        ]
+      : [
+          { id: "needs_action", label: "Needs action", count: counts.needs_action },
+          { id: "awaiting_payment", label: "Awaiting payment", count: counts.awaiting_payment },
+          { id: "fulfilling", label: "Packing", count: counts.fulfilling },
+          { id: "shipped", label: "Shipped", count: counts.shipped },
+          { id: "delivered", label: "Delivered", count: counts.delivered },
+          { id: "all", label: "All", count: counts.all },
+        ]
+  ) satisfies { id: OrderFilter; label: string; count: number }[];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {!embedded ? (
         <div>
           <p className="text-[0.62rem] font-black uppercase tracking-[0.28em] text-red-300">Commerce</p>
@@ -240,52 +249,52 @@ export function AdminStoreOrdersPanel({
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
-        <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.02] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Total Orders</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.all}</p>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="-mx-1 min-w-0 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            aria-label="Filter orders"
+            className="inline-flex gap-1 rounded-full border border-white/10 bg-black/40 p-1"
+            role="tablist"
+          >
+            {filters.map((item) => (
+              <button
+                aria-selected={filter === item.id}
+                className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[0.62rem] font-black uppercase tracking-[0.12em] transition ${
+                  filter === item.id ? "bg-[#FF1010] text-white" : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                }`}
+                key={item.id}
+                onClick={() => setFilter(item.id)}
+                role="tab"
+                type="button"
+              >
+                {item.label}
+                <span
+                  className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6rem] tabular-nums ${
+                    filter === item.id
+                      ? "bg-white/20 text-white"
+                      : item.id === "needs_action" && item.count > 0
+                        ? "bg-[#FF1010]/20 text-[#FF6060]"
+                        : "bg-white/[0.06] text-zinc-500"
+                  }`}
+                >
+                  {item.count}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="rounded-[1.25rem] border border-amber-500/20 bg-amber-500/[0.06] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-amber-200/70">Needs Action</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.needs_action}</p>
-        </div>
-        <div className="rounded-[1.25rem] border border-sky-500/20 bg-sky-500/[0.06] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-sky-200/70">In Fulfillment</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.fulfilling}</p>
-        </div>
-        <div className="rounded-[1.25rem] border border-emerald-500/20 bg-emerald-500/[0.06] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-emerald-200/70">Delivered</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.delivered}</p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3 rounded-[1.5rem] border border-white/10 bg-white/[0.02] p-3">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
-          {filters.map((item) => (
-            <button
-              className={`shrink-0 rounded-full px-3.5 py-2.5 text-[0.6rem] font-black uppercase tracking-[0.12em] transition sm:py-2 ${
-                filter === item.id
-                  ? "bg-[#FF1010] text-white"
-                  : "border border-white/10 text-zinc-400 hover:text-white"
-              }`}
-              key={item.id}
-              onClick={() => setFilter(item.id)}
-              type="button"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <label className="relative block">
+        <label className="relative block min-w-0 lg:ml-auto lg:w-80">
+          <span className="sr-only">Search orders</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
-            size={14}
+            size={15}
             aria-hidden
           />
           <input
-            className="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pl-9 pr-3 text-sm text-white outline-none ring-red-500/30 placeholder:text-zinc-500 focus:ring-2"
+            className="min-h-11 w-full rounded-full border border-white/10 bg-black/40 pl-9 pr-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-[#FF1010]/60"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search customer, email, reference, product…"
+            placeholder={mode === "tickets" ? "Search name, email or reference" : "Search name, email, reference or product"}
+            type="search"
             value={query}
           />
         </label>
@@ -298,16 +307,30 @@ export function AdminStoreOrdersPanel({
       ) : null}
 
       {loading ? (
-        <div className="rounded-[1.75rem] border border-white/10 px-5 py-10 text-center text-sm text-zinc-400">
-          Loading orders…
+        <div className="space-y-3" aria-hidden>
+          <div className="h-24 animate-pulse rounded-[1.5rem] bg-white/[0.03]" />
+          <div className="h-24 animate-pulse rounded-[1.5rem] bg-white/[0.02]" />
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="rounded-[1.75rem] border border-white/10 px-5 py-10 text-center text-sm text-zinc-400">
-          {scopedOrders.length === 0
-            ? mode === "tickets"
-              ? "No ticket orders yet."
-              : "No customer orders yet. New shop checkouts will appear here for payment approval and fulfillment."
-            : "No orders match this filter."}
+        <div className="grid min-h-[14rem] place-items-center rounded-[1.5rem] border border-dashed border-white/10 px-5 text-center">
+          <div>
+            <p className="font-display text-2xl uppercase text-white">
+              {scopedOrders.length === 0
+                ? mode === "tickets"
+                  ? "No ticket orders yet"
+                  : "No orders yet"
+                : query.trim()
+                  ? "No matches"
+                  : "Nothing here"}
+            </p>
+            <p className="mt-1 text-sm text-zinc-400">
+              {scopedOrders.length === 0
+                ? "New orders show up here as soon as someone checks out."
+                : query.trim()
+                  ? "Try a different name, email or reference."
+                  : "No orders are in this step right now."}
+            </p>
+          </div>
         </div>
       ) : (
         <div className="space-y-4">

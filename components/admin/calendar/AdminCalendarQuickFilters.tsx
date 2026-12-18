@@ -45,11 +45,7 @@ export function AdminCalendarLocationBreadcrumb({
   const hasContext = Boolean(context.country || context.region || context.city || context.venue);
 
   if (!hasContext) {
-    return (
-      <p className="text-[0.58rem] font-black uppercase tracking-[0.14em] text-zinc-600">
-        Browse all locations · select an event to drill into region, city, or venue
-      </p>
-    );
+    return null;
   }
 
   return (

@@ -91,66 +91,67 @@ export function LicenseApprovalPanel({ embedded = false }: { embedded?: boolean 
     });
   }, [applications, filter, query]);
 
-  const filters: { id: ReviewFilter; label: string }[] = [
-    { id: "pending", label: `Pending (${counts.pending})` },
-    { id: "needs_info", label: `Awaiting Applicant (${counts.needs_info})` },
-    { id: "all", label: `All (${counts.all})` },
+  const filters: { id: ReviewFilter; label: string; count: number }[] = [
+    { id: "pending", label: "To review", count: counts.pending },
+    { id: "needs_info", label: "Waiting on applicant", count: counts.needs_info },
+    { id: "all", label: "All", count: counts.all },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {!embedded ? (
         <div>
           <p className="text-[0.62rem] font-black uppercase tracking-[0.28em] text-red-300">Licensing</p>
-          <h2 className="font-display mt-2 text-3xl uppercase text-white sm:text-4xl">License Approvals</h2>
-          <p className="mt-2 max-w-3xl text-sm text-zinc-400">
-            Review membership and license applications submitted through Register For License.
-          </p>
+          <h2 className="font-display mt-2 text-3xl uppercase text-white sm:text-4xl">Licenses</h2>
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
-        <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.02] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Total</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.all}</p>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            aria-label="Filter applications"
+            className="inline-flex gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1"
+            role="tablist"
+          >
+            {filters.map((item) => (
+              <button
+                aria-selected={filter === item.id}
+                className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[0.62rem] font-black uppercase tracking-[0.12em] transition ${
+                  filter === item.id ? "bg-[#FF1010] text-white" : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                }`}
+                key={item.id}
+                onClick={() => setFilter(item.id)}
+                role="tab"
+                type="button"
+              >
+                {item.label}
+                <span
+                  className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6rem] tabular-nums ${
+                    filter === item.id
+                      ? "bg-white/20 text-white"
+                      : item.id === "pending" && item.count > 0
+                        ? "bg-[#FF1010]/20 text-[#FF6060]"
+                        : "bg-white/[0.06] text-zinc-500"
+                  }`}
+                >
+                  {item.count}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="rounded-[1.25rem] border border-amber-500/20 bg-amber-500/[0.06] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-amber-200/70">Pending</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.pending}</p>
-        </div>
-        <div className="col-span-2 rounded-[1.25rem] border border-sky-500/20 bg-sky-500/[0.06] px-3 py-3 sm:col-span-1 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-sky-200/70">Needs Info</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.needs_info}</p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3 rounded-[1.5rem] border border-white/10 bg-white/[0.02] p-3">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
-          {filters.map((item) => (
-            <button
-              className={`shrink-0 rounded-full px-3.5 py-2.5 text-[0.6rem] font-black uppercase tracking-[0.12em] transition sm:py-2 ${
-                filter === item.id
-                  ? "bg-[#FF1010] text-white"
-                  : "border border-white/10 text-zinc-400 hover:text-white"
-              }`}
-              key={item.id}
-              onClick={() => setFilter(item.id)}
-              type="button"
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <label className="relative block">
+        <label className="relative block min-w-0 lg:ml-auto lg:w-80">
+          <span className="sr-only">Search applications</span>
           <Search
             aria-hidden
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
-            size={14}
+            size={15}
           />
           <input
-            className="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pl-9 pr-3 text-sm text-white outline-none ring-red-500/30 placeholder:text-zinc-500 focus:ring-2"
+            className="min-h-11 w-full rounded-full border border-white/10 bg-black/40 pl-9 pr-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-[#FF1010]/60"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search name, email, ID, program…"
+            placeholder="Search name, email or ID"
+            type="search"
             value={query}
           />
         </label>
@@ -158,7 +159,7 @@ export function LicenseApprovalPanel({ embedded = false }: { embedded?: boolean 
 
       {error ? (
         <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
-          <p className="font-bold">License applications failed to load.</p>
+          <p className="font-bold">Couldn’t load applications.</p>
           <p className="mt-2 text-red-100/80">{error}</p>
           <button
             className="mt-4 rounded-full border border-red-300/30 px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-red-50"
@@ -169,12 +170,23 @@ export function LicenseApprovalPanel({ embedded = false }: { embedded?: boolean 
           </button>
         </div>
       ) : !loaded ? (
-        <div className="rounded-[1.75rem] border border-white/10 px-5 py-10 text-center text-sm text-zinc-400">
-          Loading license applications…
+        <div aria-busy className="space-y-3">
+          {[0, 1, 2].map((key) => (
+            <div className="h-20 animate-pulse rounded-[1.5rem] border border-white/5 bg-white/[0.03]" key={key} />
+          ))}
         </div>
       ) : filteredApplications.length === 0 ? (
-        <div className="rounded-[1.75rem] border border-white/10 px-5 py-10 text-center text-sm text-zinc-400">
-          No license applications in this queue.
+        <div className="rounded-[1.75rem] border border-white/10 px-5 py-12 text-center">
+          <p className="font-bold text-white">
+            {query.trim() ? "No matches" : filter === "pending" ? "You’re all caught up" : "Nothing here"}
+          </p>
+          <p className="mt-1 text-sm text-zinc-500">
+            {query.trim()
+              ? "Try a different name, email or ID."
+              : filter === "pending"
+                ? "New applications will show up here."
+                : "No applications with this status."}
+          </p>
         </div>
       ) : (
         <div className="space-y-3">

@@ -1083,7 +1083,7 @@ export function AdminMemberDirectoryPanel({ embedded = false }: { embedded?: boo
             <input
               className="w-full rounded-lg border border-transparent bg-transparent py-2 pl-9 pr-9 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-white/10"
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search users by name, email, username, city or member ID..."
+              placeholder="Search name, email, username or member ID"
               ref={searchRef}
               spellCheck={false}
               value={search}
@@ -1310,14 +1310,14 @@ export function AdminMemberDirectoryPanel({ embedded = false }: { embedded?: boo
 
         {proLoadError ? (
           <div className="rounded-xl border border-amber-500/25 bg-amber-500/[0.08] px-4 py-3 text-sm text-amber-50">
-            <p className="font-semibold">Unable to load membership data.</p>
+            <p className="font-semibold">Couldn’t load memberships.</p>
             <p className="mt-1 text-amber-50/70">{proLoadError}</p>
             <button
               className="mt-2 rounded-lg border border-amber-300/25 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-amber-50"
               onClick={refreshMembers}
               type="button"
             >
-              Retry Pro data
+              Try again
             </button>
           </div>
         ) : null}
@@ -1325,7 +1325,7 @@ export function AdminMemberDirectoryPanel({ embedded = false }: { embedded?: boo
 
       {error ? (
         <div className="rounded-xl border border-red-500/25 bg-red-500/[0.08] px-4 py-5 text-sm text-red-100">
-          <p className="font-semibold">Unable to load members.</p>
+          <p className="font-semibold">Couldn’t load users.</p>
           <p className="mt-1 text-red-100/70">Please try again.</p>
           <button
             className="mt-3 rounded-lg border border-red-300/25 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-red-50"

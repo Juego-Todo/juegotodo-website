@@ -16,7 +16,7 @@ export function AdminCalendarAgendaView({
   const grouped = groupEntriesByDate(entries);
 
   if (grouped.length === 0) {
-    return <div className="glass-panel rounded-[1.5rem] p-16 text-center text-zinc-400">No events in the current agenda.</div>;
+    return <div className="glass-panel rounded-[1.5rem] p-16 text-center text-zinc-400">No events coming up.</div>;
   }
 
   return (
@@ -26,7 +26,7 @@ export function AdminCalendarAgendaView({
           <div className="mb-3 flex items-center gap-3">
             <div className="h-2 w-2 rounded-full bg-[#FF1010]" />
             <h3 className="font-display text-2xl uppercase text-white">{formatAdminDate(dayEntries[0].date)}</h3>
-            <span className="text-sm text-zinc-500">{dayEntries.length} events</span>
+            <span className="text-sm text-zinc-500">{dayEntries.length} {dayEntries.length === 1 ? "event" : "events"}</span>
           </div>
           <div className="space-y-3">
             {dayEntries.map((entry) => (
@@ -77,7 +77,7 @@ export function AdminCalendarYearView({
                 {new Date(year, monthIndex, 1).toLocaleDateString("en-US", { month: "long" })}
               </p>
               <p className="font-display mt-3 text-4xl text-white">{monthEntries.length}</p>
-              <p className="mt-1 text-xs text-zinc-500">scheduled events</p>
+              <p className="mt-1 text-xs text-zinc-500">{monthEntries.length === 1 ? "event" : "events"}</p>
               {monthEntries.slice(0, 2).map((entry) => (
                 <p className={`mt-2 truncate text-xs ${selectedEntryId === entry.id ? "text-red-200" : "text-zinc-400"}`} key={entry.id}>
                   {entry.title.replace("Juego Todo: ", "")}

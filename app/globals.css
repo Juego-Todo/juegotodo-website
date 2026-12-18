@@ -41,7 +41,17 @@ a {
   text-decoration: none;
 }
 
-button,
+/*
+ * Buttons inherit the font in the base layer, so a button's own Tailwind text
+ * size and weight win. Form fields stay unlayered at the inherited 16px, which
+ * keeps iOS from zooming in when a field is focused.
+ */
+@layer base {
+  button {
+    font: inherit;
+  }
+}
+
 input,
 select,
 textarea {

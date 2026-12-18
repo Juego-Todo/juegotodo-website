@@ -207,7 +207,7 @@ export function AdminCalendarDashboard() {
           transition={{ duration: 0.2 }}
         >
           {!loaded ? (
-            <div className="rounded-[1.25rem] border border-white/10 bg-black/20 px-6 py-16 text-center text-zinc-400">Loading events...</div>
+            <div className="rounded-[1.25rem] border border-white/10 bg-black/20 px-6 py-16 text-center text-zinc-400">Loading events…</div>
           ) : displayView === "calendar" ? (
             <AdminCalendarMonthView
               activeMonth={activeMonth}

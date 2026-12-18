@@ -174,14 +174,14 @@ export function getCategoryStats(category: EventCategory, entries: CalendarEntry
   switch (category) {
     case "competitions":
       return [
-        { label: "Events", value: String(scoped.length) },
+        { label: scoped.length === 1 ? "Event" : "Events", value: String(scoped.length) },
         { label: "Live", value: String(scoped.filter((entry) => entry.operationalStatus === "live").length), tone: "text-red-200" },
-        { label: "Ticket Revenue", value: formatCurrency(scoped.reduce((sum, entry) => sum + entry.operations.ticketRevenue, 0)), tone: "text-emerald-200" },
-        { label: "Attendance", value: String(scoped.reduce((sum, entry) => sum + entry.operations.capacity.registered, 0)), tone: "text-blue-200" },
+        { label: "Revenue", value: formatCurrency(scoped.reduce((sum, entry) => sum + entry.operations.ticketRevenue, 0)), tone: "text-emerald-200" },
+        { label: "Registered", value: String(scoped.reduce((sum, entry) => sum + entry.operations.capacity.registered, 0)), tone: "text-blue-200" },
       ];
     case "community":
       return [
-        { label: "Events", value: String(scoped.length) },
+        { label: scoped.length === 1 ? "Event" : "Events", value: String(scoped.length) },
         { label: "Attendees", value: String(scoped.reduce((sum, entry) => sum + entry.operations.capacity.registered, 0)), tone: "text-blue-200" },
         { label: "Hosts", value: String(new Set(scoped.map((entry) => entry.ownership.hostClub).filter(Boolean)).size), tone: "text-teal-200" },
         { label: "Registration Open", value: String(scoped.filter((entry) => entry.operationalStatus === "registration_open").length), tone: "text-emerald-200" },

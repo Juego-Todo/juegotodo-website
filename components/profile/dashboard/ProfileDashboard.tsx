@@ -39,26 +39,30 @@ import {
 import { coachWorkspaceTabs, fanWorkspaceTabs } from "@/lib/profile/portal-experience";
 import { getProfileRolePreviewLabel, type ProfileRoleKind } from "@/lib/profile/role-modules";
 
+/**
+ * Page title for workspace tabs. Phone only: on desktop the selected tab in
+ * the tab bar already names the page, so the content starts right under it.
+ */
 function OpsBrandHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="flex items-center gap-4 rounded-[1.75rem] border border-white/10 bg-gradient-to-r from-black via-[#120606] to-black px-5 py-4 sm:px-6">
+    <div className="flex items-center gap-3 lg:hidden">
       <Link
         aria-label="Juego Todo home"
-        className="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-[1.1rem] border border-[#FF1010]/35 bg-black shadow-[0_0_28px_rgba(255,16,16,0.28)] sm:h-16 sm:w-16"
+        className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[0.9rem] border border-[#FF1010]/35 bg-black shadow-[0_0_20px_rgba(255,16,16,0.22)]"
         href="/"
       >
         <Image
           alt="Juego Todo official logo"
           className="h-full w-full object-contain"
-          height={64}
+          height={44}
           priority
           src="/juego-todo-logo.png"
-          width={64}
+          width={44}
         />
       </Link>
       <div className="min-w-0">
-        <p className="font-display text-2xl uppercase leading-none tracking-wide text-white sm:text-3xl">{title}</p>
-        <p className="mt-1 text-[0.68rem] font-medium tracking-wide text-zinc-500">{subtitle}</p>
+        <h1 className="font-display text-2xl uppercase leading-none tracking-wide text-white">{title}</h1>
+        <p className="mt-1 truncate text-xs text-zinc-500">{subtitle}</p>
       </div>
     </div>
   );
@@ -276,7 +280,7 @@ export function ProfileDashboard({
 
   return (
     <>
-      <div className="space-y-8 pb-28 lg:pb-10">
+      <div className="space-y-6 pb-28 lg:pb-10">
         <ProfileCommandPaletteHotkey onOpen={() => setPaletteOpen(true)} />
 
         {previewRoleKind ? (
@@ -304,25 +308,25 @@ export function ProfileDashboard({
             {/* Phone: Settings gets its own screen. Desktop keeps the full workspace below. */}
             {mobileTab === "settings" ? (
               <div className="space-y-6 lg:hidden">
-                <OpsBrandHeader subtitle="Account profile and preferences" title="Juego Todo Settings" />
+                <OpsBrandHeader subtitle="Your account and sign-in" title="Settings" />
                 {settingsContent}
               </div>
             ) : null}
-            <div className={mobileTab === "settings" ? "hidden space-y-8 lg:block" : "space-y-8"}>
+            <div className={mobileTab === "settings" ? "hidden space-y-6 lg:block" : "space-y-6"}>
             {isShopWorkspace ? (
-              <OpsBrandHeader subtitle="Official store operations" title="Juego Todo Shop" />
+              <OpsBrandHeader subtitle="Products, orders and promo codes" title="Shop" />
             ) : isTicketsWorkspace ? (
-              <OpsBrandHeader subtitle="Event ticket purchases" title="Juego Todo Tickets" />
+              <OpsBrandHeader subtitle="Ticket sales by event" title="Tickets" />
             ) : isMembersWorkspace && canAccessOpsTabs ? (
-              <OpsBrandHeader subtitle="Everyone with a login, by user type" title="Juego Todo Users" />
+              <OpsBrandHeader subtitle="Everyone with an account" title="Users" />
             ) : isLicensesWorkspace && canAccessOpsTabs ? (
-              <OpsBrandHeader subtitle="Approvals and membership applications" title="Juego Todo Licenses" />
+              <OpsBrandHeader subtitle="Applications and approvals" title="Licenses" />
             ) : isLatayanologyWorkspace && canAccessOpsTabs ? (
-              <OpsBrandHeader subtitle="Licensed fighter database" title="Juego Todo Latayanology" />
+              <OpsBrandHeader subtitle="Fighters, fight records and claims" title="Latayanology" />
             ) : isCalendarWorkspace && canAccessOpsTabs ? (
-              <OpsBrandHeader subtitle="Events and schedule operations" title="Juego Todo Calendar" />
+              <OpsBrandHeader subtitle="Events and schedule" title="Calendar" />
             ) : isSettingsWorkspace ? (
-              <OpsBrandHeader subtitle="Account profile and preferences" title="Juego Todo Settings" />
+              <OpsBrandHeader subtitle="Your account and sign-in" title="Settings" />
             ) : fighterView ? (
               <>
                 <div className={`${mobileTab === "dashboard" ? "" : "hidden lg:block"}`}>
@@ -364,19 +368,20 @@ export function ProfileDashboard({
             ) : (
               <>
                 <div className="hidden lg:block">
-                  <nav aria-label="Workspace tabs" className="flex flex-wrap gap-2 border-b border-white/10 pb-4">
+                  <nav aria-label="Workspace tabs" className="flex items-center gap-1 border-b border-white/10 pb-3">
                     {tabs.map((tab) => (
                       <button
-                        className={`rounded-full px-5 py-2.5 text-[0.62rem] font-black uppercase tracking-[0.14em] transition ${
+                        aria-current={activeTab === tab.id ? "page" : undefined}
+                        className={`inline-flex min-h-10 items-center rounded-full px-4 uppercase transition ${
                           activeTab === tab.id
-                            ? "bg-[#FF1010] text-white"
-                            : "text-zinc-400 hover:text-white"
+                            ? "bg-[#FF1010] text-white shadow-[0_6px_18px_rgba(255,16,16,0.25)]"
+                            : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
                         }`}
                         key={tab.id}
                         onClick={() => handleTabClick(tab.id)}
                         type="button"
                       >
-                        {tab.label}
+                        <span className="text-[0.66rem] font-black tracking-[0.12em]">{tab.label}</span>
                       </button>
                     ))}
                   </nav>

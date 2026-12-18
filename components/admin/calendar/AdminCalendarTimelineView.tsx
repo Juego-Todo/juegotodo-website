@@ -41,7 +41,7 @@ export function AdminCalendarTimelineView({
   if (visibleMonths.length === 0) {
     return (
       <div className="rounded-[1.25rem] border border-white/10 bg-black/20 px-6 py-16 text-center text-zinc-400">
-        No events match the current filters.
+        No events match your filters.
       </div>
     );
   }
@@ -70,7 +70,7 @@ export function AdminCalendarTimelineView({
                 {expanded ? <ChevronDown className="h-4 w-4 text-zinc-500" /> : <ChevronRight className="h-4 w-4 text-zinc-500" />}
                 <div>
                   <h3 className="font-display text-2xl uppercase text-white">{label}</h3>
-                  <p className="mt-1 text-xs text-zinc-500">{monthEntries.length} events · {seasonYear}</p>
+                  <p className="mt-1 text-xs text-zinc-500">{monthEntries.length} {monthEntries.length === 1 ? "event" : "events"} · {seasonYear}</p>
                 </div>
               </div>
             </button>

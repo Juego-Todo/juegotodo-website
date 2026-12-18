@@ -23,7 +23,7 @@ export function AdminCalendarListView({
   if (entries.length === 0) {
     return (
       <div className="glass-panel rounded-[1.5rem] p-16 text-center text-zinc-400">
-        No events match the current filters.
+        No events match your filters.
       </div>
     );
   }

@@ -3,6 +3,7 @@
 import { ExternalLink, RefreshCw, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AdminFightRecordEditor } from "@/components/admin/AdminFightRecordEditor";
 import { AdminFighterClaimsPanel } from "@/components/admin/AdminFighterClaimsPanel";
 import { AdminFightRecordsImportPanel } from "@/components/admin/AdminFightRecordsImportPanel";
 import { AdminFighterRosterPanel } from "@/components/admin/AdminFighterRosterPanel";
@@ -27,7 +28,7 @@ export function AdminLatayanologyPanel({ embedded = false }: { embedded?: boolea
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [section, setSection] = useState<"roster" | "import" | "invites" | "claims">("roster");
+  const [section, setSection] = useState<"records" | "roster" | "import" | "invites" | "claims">("records");
 
   const refresh = useCallback(() => {
     setLoaded(false);
@@ -120,6 +121,7 @@ export function AdminLatayanologyPanel({ embedded = false }: { embedded?: boolea
       <div className="flex flex-wrap gap-2">
         {(
           [
+            ["records", "Fight records"],
             ["roster", "Licensed roster"],
             ["import", "Import fighters & records"],
             ["invites", "Claim emails"],
@@ -141,6 +143,7 @@ export function AdminLatayanologyPanel({ embedded = false }: { embedded?: boolea
         ))}
       </div>
 
+      {section === "records" ? <AdminFightRecordEditor /> : null}
       {section === "import" ? <AdminFightRecordsImportPanel /> : null}
       {section === "invites" ? <AdminFighterRosterPanel /> : null}
       {section === "claims" ? <AdminFighterClaimsPanel /> : null}

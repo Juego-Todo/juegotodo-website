@@ -1,16 +1,15 @@
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 /**
  * Authenticated fetch for /api/admin/* routes from the profile portal.
  * Cookie sessions are unreliable there, so we attach the browser access token.
  */
 export async function adminFetch(input: string, init: RequestInit = {}) {
-  const supabase = createSupabaseBrowserClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
   const headers = new Headers(init.headers);
+  const session = isSupabaseConfigured()
+    ? (await createSupabaseBrowserClient().auth.getSession()).data.session
+    : null;
   if (session?.access_token) {
     headers.set("Authorization", `Bearer ${session.access_token}`);
   }

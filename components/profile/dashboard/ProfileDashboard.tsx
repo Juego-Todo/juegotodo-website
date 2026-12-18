@@ -256,15 +256,12 @@ export function ProfileDashboard({
   const overviewSnapshot = useOverviewSnapshot(canAccessOpsTabs);
   const tabBadges: Partial<Record<WorkspaceTabId, number>> = overviewSnapshot
     ? {
-        overview:
-          overviewSnapshot.membershipPayments +
-          overviewSnapshot.membershipReviews +
+        // Only work that has no tab of its own (contact-form messages), so no number is counted twice.
+        overview: overviewSnapshot.newInquiries,
+        licenses:
           overviewSnapshot.licenseReviews +
-          overviewSnapshot.ordersToVerify +
-          overviewSnapshot.ordersToShip +
-          overviewSnapshot.newInquiries +
-          overviewSnapshot.fighterClaims,
-        licenses: overviewSnapshot.licenseReviews,
+          overviewSnapshot.membershipPayments +
+          overviewSnapshot.membershipReviews,
         latayanology: overviewSnapshot.fighterClaims,
         shop: overviewSnapshot.ordersToVerify + overviewSnapshot.ordersToShip,
       }

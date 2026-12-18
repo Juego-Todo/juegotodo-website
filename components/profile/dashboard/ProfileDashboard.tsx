@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AdminPendingTasksPanel } from "@/components/profile/AdminPendingTasksPanel";
+import { AdminOverviewPanel } from "@/components/profile/AdminOverviewPanel";
 import { CoachPortalOverview } from "@/components/profile/dashboard/CoachPortalOverview";
 import { FanPortalOverview } from "@/components/profile/dashboard/FanPortalOverview";
 import { ProfileActivityFeed, ProfileCareerTimeline } from "@/components/profile/dashboard/ProfileCareerTimeline";
@@ -393,7 +393,7 @@ export function ProfileDashboard({
                       ) : (
                         <div className="space-y-10">
                           {canAccessOpsTabs ? (
-                            <AdminPendingTasksPanel />
+                            <AdminOverviewPanel />
                           ) : isFanPortal ? (
                             <FanPortalOverview
                               licenseApplication={licenseApplication}
@@ -408,7 +408,7 @@ export function ProfileDashboard({
                           ) : (
                             <ProfileCommandCenter memberRecord={memberRecord} onAction={handleAction} />
                           )}
-                          {!isFanPortal ? <ProfileRoleWorkspace memberRecord={memberRecord} /> : null}
+                          {!isFanPortal && !canAccessOpsTabs ? <ProfileRoleWorkspace memberRecord={memberRecord} /> : null}
                         </div>
                       )
                     ) : null}

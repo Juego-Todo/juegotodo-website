@@ -116,42 +116,48 @@ export function AdminLatayanologyPanel({ embedded = false }: { embedded?: boolea
         />
       )}
 
-      {embedded ? (
-        <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* One segmented control for the sections (HIG: segmented-controls › Best practices). */}
+        <div className="-mx-1 max-w-full overflow-x-auto px-1 [scrollbar-width:none]">
+          <div
+            aria-label="Latayanology sections"
+            className="inline-flex gap-1 rounded-full border border-white/10 bg-black/40 p-1"
+            role="tablist"
+          >
+            {(
+              [
+                ["records", "Fight records"],
+                ["roster", "Licensed roster"],
+                ["import", "Import"],
+                ["invites", "Claim emails"],
+                ["claims", "Claims"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                aria-selected={section === id}
+                className={`inline-flex min-h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 uppercase transition ${
+                  section === id ? "bg-[#FF1010] text-white shadow-[0_6px_18px_rgba(255,16,16,0.25)]" : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                }`}
+                key={id}
+                onClick={() => setSection(id)}
+                role="tab"
+                type="button"
+              >
+                <span className="text-[0.62rem] font-black tracking-[0.12em]">{label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        {embedded ? (
           <Link
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/10 px-4 text-[0.62rem] font-black uppercase tracking-[0.14em] text-zinc-300 transition hover:border-red-500/40 hover:text-white"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-3 text-[0.62rem] font-black uppercase tracking-[0.14em] text-zinc-400 transition hover:text-white"
             href="/latayanology"
             target="_blank"
           >
-            Open Public Search
+            Public search
             <ExternalLink size={14} aria-hidden />
           </Link>
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["records", "Fight records"],
-            ["roster", "Licensed roster"],
-            ["import", "Import fighters & records"],
-            ["invites", "Claim emails"],
-            ["claims", "Claims"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            className={`inline-flex min-h-11 items-center justify-center rounded-full border px-4 text-[0.62rem] font-black uppercase tracking-[0.14em] transition ${
-              section === id
-                ? "border-[#FF1010]/50 bg-[#FF1010]/15 text-white"
-                : "border-white/10 text-zinc-400 hover:text-white"
-            }`}
-            key={id}
-            onClick={() => setSection(id)}
-            type="button"
-          >
-            {label}
-          </button>
-        ))}
+        ) : null}
       </div>
 
       {section === "records" ? <AdminFightRecordEditor /> : null}

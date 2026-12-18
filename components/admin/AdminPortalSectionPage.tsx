@@ -7,6 +7,7 @@ import { AdminPortalHeader, AdminPortalShell } from "@/components/admin/AdminPor
 import { AdminStoreOrdersPanel } from "@/components/admin/AdminStoreOrdersPanel";
 import { AdminAnnouncementsPanel } from "@/components/admin/platform/AdminAnnouncementsPanel";
 import { AdminCompetitionsPanel } from "@/components/admin/platform/AdminCompetitionsPanel";
+import { AdminInquiriesPanel } from "@/components/admin/platform/AdminInquiriesPanel";
 import { AdminCouncilPanel } from "@/components/admin/platform/AdminCouncilPanel";
 import { AdminDocumentsPanel } from "@/components/admin/platform/AdminDocumentsPanel";
 import { AdminOfficialsPanel } from "@/components/admin/platform/AdminOfficialsPanel";
@@ -67,6 +68,8 @@ function SectionContent({ sectionId }: { sectionId: AdminPortalSectionId }) {
       return <AdminReportsPanel />;
     case "announcements":
       return <AdminAnnouncementsPanel />;
+    case "inquiries":
+      return <AdminInquiriesPanel embedded />;
     case "store-orders":
       return <AdminStoreOrdersPanel />;
     case "settings":

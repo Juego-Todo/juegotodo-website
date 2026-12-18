@@ -9,6 +9,7 @@ export type AdminPortalSectionId =
   | "reports"
   | "store-orders"
   | "announcements"
+  | "inquiries"
   | "settings";
 
 export type AdminPortalSectionConfig = {
@@ -79,6 +80,12 @@ export const adminPortalSections: Record<AdminPortalSectionId, AdminPortalSectio
     tag: "Commerce",
     title: "Store Orders",
     description: "Review shop orders, approve payments, and update fulfillment status.",
+  },
+  inquiries: {
+    id: "inquiries",
+    tag: "Administration",
+    title: "Inquiries",
+    description: "Read and answer messages sent through the contact, partnership and sponsorship forms.",
   },
   announcements: {
     id: "announcements",

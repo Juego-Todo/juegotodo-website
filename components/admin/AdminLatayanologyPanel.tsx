@@ -2,6 +2,7 @@
 
 import { ExternalLink, RefreshCw, Search } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdminFightRecordEditor } from "@/components/admin/AdminFightRecordEditor";
 import { AdminFighterClaimsPanel } from "@/components/admin/AdminFighterClaimsPanel";
@@ -23,12 +24,22 @@ function FighterInitials({ fighter }: { fighter: EnrichedFighterProfile }) {
   );
 }
 
+const LATAYANOLOGY_SECTIONS = ["records", "roster", "import", "invites", "claims"] as const;
+type LatayanologySection = (typeof LATAYANOLOGY_SECTIONS)[number];
+
+function resolveSection(value: string | null): LatayanologySection {
+  return (LATAYANOLOGY_SECTIONS as readonly string[]).includes(value ?? "") ? (value as LatayanologySection) : "records";
+}
+
 export function AdminLatayanologyPanel({ embedded = false }: { embedded?: boolean }) {
   const [fighters, setFighters] = useState<EnrichedFighterProfile[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
-  const [section, setSection] = useState<"records" | "roster" | "import" | "invites" | "claims">("records");
+  const searchParams = useSearchParams();
+  const [section, setSection] = useState<LatayanologySection>(() =>
+    resolveSection(searchParams.get("section")),
+  );
 
   const refresh = useCallback(() => {
     setLoaded(false);

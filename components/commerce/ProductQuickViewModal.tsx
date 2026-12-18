@@ -8,6 +8,7 @@ import { ProductDisplayImage } from "@/components/commerce/ProductDisplayImage";
 import type { ShopProduct } from "@/data/shop";
 import { formatCurrency } from "@/lib/commerce/pricing";
 import { getProductBadges, getStockLabel } from "@/lib/commerce/product-visuals";
+import { useEscapeKey } from "@/lib/hooks/use-escape-key";
 
 export function ProductQuickViewModal({
   product,
@@ -18,6 +19,7 @@ export function ProductQuickViewModal({
   open: boolean;
   onClose: () => void;
 }) {
+  useEscapeKey(open, onClose);
   const stock = getStockLabel(product.stock);
   const badges = getProductBadges(product);
 

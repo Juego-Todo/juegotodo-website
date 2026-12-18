@@ -10,6 +10,7 @@ import {
   type CalendarOperationalStatus,
 } from "@/data/calendar-entries";
 import type { CalendarFilters } from "@/lib/admin/calendar-dashboard";
+import { useEscapeKey } from "@/lib/hooks/use-escape-key";
 
 const fieldClassName =
   "mt-2 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white outline-none ring-red-500/40 focus:ring-4";
@@ -43,6 +44,7 @@ export function AdminCalendarFilterDrawer({
   onDraftChange: (filters: CalendarFilters) => void;
   onClear: () => void;
 }) {
+  useEscapeKey(open, onClose);
   function update<K extends keyof CalendarFilters>(key: K, value: CalendarFilters[K]) {
     onDraftChange({ ...draft, [key]: value });
   }

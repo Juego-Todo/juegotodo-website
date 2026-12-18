@@ -8,6 +8,7 @@ import { EventHealthPanel } from "@/components/admin/calendar/EventHealthPanel";
 import { formatAdminDate } from "@/lib/admin/calendar-dashboard";
 import { formatLocationStack, getMapLinks } from "@/lib/calendar/platform";
 import { formatTypeDetailsSummary } from "@/data/event-type-details";
+import { useEscapeKey } from "@/lib/hooks/use-escape-key";
 
 export function AdminCalendarDetailPanel({
   entry,
@@ -24,6 +25,7 @@ export function AdminCalendarDetailPanel({
   onPublish: () => void;
   onArchive: () => void;
 }) {
+  useEscapeKey(Boolean(entry), onClose);
   return (
     <AnimatePresence>
       {entry ? (

@@ -69,7 +69,7 @@ function SocialRow({ className = "" }: { className?: string }) {
 
 export function Footer() {
   return (
-    <footer id="site-footer" className="relative mt-auto border-t border-white/[0.08] bg-[#050505] lg:sticky lg:bottom-0 lg:z-30">
+    <footer id="site-footer" className="relative mt-auto border-t border-white/[0.08] bg-[#050505]">
       <FooterHeightVar targetId="site-footer" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#FF1010]/70 to-transparent" aria-hidden />
 

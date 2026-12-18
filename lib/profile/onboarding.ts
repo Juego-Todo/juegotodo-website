@@ -231,7 +231,8 @@ export function buildOnboardingChecklist(input: {
 
 export function shouldShowOnboarding(userId: string, items: OnboardingChecklistItem[]) {
   const state = getOnboardingState(userId);
-  if (state.dismissedAt && state.rewardCode) {
+  // Closing the card hides it for good. An earned voucher still applies itself at checkout.
+  if (state.dismissedAt) {
     return false;
   }
   const unfinished = items.some((item) => !item.complete);

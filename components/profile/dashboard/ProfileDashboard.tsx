@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Fragment, useMemo, useState } from "react";
+import { useOverviewSnapshot } from "@/lib/admin/overview-client";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -252,6 +253,23 @@ export function ProfileDashboard({
 
   const heroSideCard = credentialCard;
 
+  const overviewSnapshot = useOverviewSnapshot(canAccessOpsTabs);
+  const tabBadges: Partial<Record<WorkspaceTabId, number>> = overviewSnapshot
+    ? {
+        overview:
+          overviewSnapshot.membershipPayments +
+          overviewSnapshot.membershipReviews +
+          overviewSnapshot.licenseReviews +
+          overviewSnapshot.ordersToVerify +
+          overviewSnapshot.ordersToShip +
+          overviewSnapshot.newInquiries +
+          overviewSnapshot.fighterClaims,
+        licenses: overviewSnapshot.licenseReviews,
+        latayanology: overviewSnapshot.fighterClaims,
+        shop: overviewSnapshot.ordersToVerify + overviewSnapshot.ordersToShip,
+      }
+    : {};
+
   const tabs = canAccessOpsTabs
     ? adminWorkspaceTabs
     : fighterView
@@ -386,6 +404,16 @@ export function ProfileDashboard({
                         type="button"
                       >
                         <span className="text-[0.66rem] font-black tracking-[0.12em]">{tab.label}</span>
+                        {tabBadges[tab.id] ? (
+                          <span
+                            aria-label={`${tabBadges[tab.id]} waiting`}
+                            className={`ml-2 min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6rem] font-black tabular-nums ${
+                              activeTab === tab.id ? "bg-white/25 text-white" : "bg-[#FF1010] text-white"
+                            }`}
+                          >
+                            {tabBadges[tab.id]! > 99 ? "99+" : tabBadges[tab.id]}
+                          </span>
+                        ) : null}
                       </button>
                       </Fragment>
                     ))}

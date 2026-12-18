@@ -52,7 +52,7 @@ export function buildOverviewTasks(s: OverviewSnapshot): OverviewTask[] {
       count: s.membershipPayments,
       title: `${plural(s.membershipPayments, "membership payment", "membership payments")} to verify`,
       detail: "Check the receipt, then approve the payment.",
-      href: "/admin/membership-applications",
+      href: "/profile?tab=licenses&view=applications",
     },
     {
       id: "membership-reviews",
@@ -60,7 +60,7 @@ export function buildOverviewTasks(s: OverviewSnapshot): OverviewTask[] {
       count: s.membershipReviews,
       title: `${plural(s.membershipReviews, "membership application", "membership applications")} to review`,
       detail: "Check documents and move each one to the next step.",
-      href: "/admin/membership-applications",
+      href: "/profile?tab=licenses&view=applications",
     },
     {
       id: "license-reviews",

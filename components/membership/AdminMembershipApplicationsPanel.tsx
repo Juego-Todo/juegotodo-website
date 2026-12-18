@@ -29,10 +29,10 @@ type Counts = {
 };
 
 const FILTERS: { id: QueueFilter; label: string; countKey?: keyof Counts }[] = [
-  { id: "payment_verification", label: "Payment Verification", countKey: "paymentVerification" },
-  { id: "document_review", label: "Document Review", countKey: "documentReview" },
-  { id: "action_required", label: "Action Required", countKey: "actionRequired" },
-  { id: "id_processing", label: "ID Processing", countKey: "idProcessing" },
+  { id: "payment_verification", label: "Check payment", countKey: "paymentVerification" },
+  { id: "document_review", label: "Check documents", countKey: "documentReview" },
+  { id: "action_required", label: "Waiting on applicant", countKey: "actionRequired" },
+  { id: "id_processing", label: "Making ID", countKey: "idProcessing" },
   { id: "shipped", label: "Shipped", countKey: "shipping" },
   { id: "all", label: "All" },
 ];
@@ -76,6 +76,8 @@ export function AdminMembershipApplicationsPanel({ embedded = false }: { embedde
     shipping: 0,
   });
   const [filter, setFilter] = useState<QueueFilter>("payment_verification");
+  // Until the admin picks a filter, open the first queue that has work in it.
+  const [filterTouched, setFilterTouched] = useState(false);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -102,14 +104,22 @@ export function AdminMembershipApplicationsPanel({ embedded = false }: { embedde
           throw new Error(payload.error || "Unable to load membership applications.");
         }
         setApplications(payload.applications ?? []);
-        if (payload.counts) setCounts(payload.counts);
+        if (payload.counts) {
+          const next = payload.counts;
+          setCounts(next);
+          if (!filterTouched) {
+            if (next.paymentVerification > 0) setFilter("payment_verification");
+            else if (next.documentReview > 0) setFilter("document_review");
+            else if (next.actionRequired > 0) setFilter("action_required");
+          }
+        }
         setError("");
       })
       .catch((caught) => {
         setError(caught instanceof Error ? caught.message : "Unable to load membership applications.");
       })
       .finally(() => setLoading(false));
-  }, [debouncedQuery]);
+  }, [debouncedQuery, filterTouched]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -124,7 +134,7 @@ export function AdminMembershipApplicationsPanel({ embedded = false }: { embedde
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {embedded ? null : (
         <AdminPortalHeader
           description="Review membership applications, verify payment proof, process IDs, and manage delivery."
@@ -133,52 +143,59 @@ export function AdminMembershipApplicationsPanel({ embedded = false }: { embedde
         />
       )}
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
-        <div className="rounded-[1.25rem] border border-amber-500/20 bg-amber-500/[0.06] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-amber-200/70">Payment</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.paymentVerification}</p>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div
+            aria-label="Filter applications"
+            className="inline-flex gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1"
+            role="tablist"
+          >
+            {FILTERS.map((item) => {
+              const count = item.countKey ? counts[item.countKey] : applications.length;
+              const urgent = item.id === "payment_verification" || item.id === "document_review";
+              return (
+                <button
+                  aria-selected={filter === item.id}
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-[0.62rem] font-black uppercase tracking-[0.12em] transition ${
+                    filter === item.id ? "bg-[#FF1010] text-white" : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
+                  }`}
+                  key={item.id}
+                  onClick={() => {
+                    setFilterTouched(true);
+                    setFilter(item.id);
+                  }}
+                  role="tab"
+                  type="button"
+                >
+                  {item.label}
+                  <span
+                    className={`min-w-5 rounded-full px-1.5 py-0.5 text-center text-[0.6rem] tabular-nums ${
+                      filter === item.id
+                        ? "bg-white/20 text-white"
+                        : urgent && count > 0
+                          ? "bg-[#FF1010]/20 text-[#FF6060]"
+                          : "bg-white/[0.06] text-zinc-500"
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <div className="rounded-[1.25rem] border border-sky-500/20 bg-sky-500/[0.06] px-3 py-3 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-sky-200/70">Documents</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.documentReview}</p>
-        </div>
-        <div className="col-span-2 rounded-[1.25rem] border border-white/10 bg-white/[0.02] px-3 py-3 sm:col-span-1 sm:px-4 sm:py-4">
-          <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Action Required</p>
-          <p className="font-display mt-1 text-2xl text-white sm:text-3xl">{counts.actionRequired}</p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-3 rounded-[1.5rem] border border-white/10 bg-white/[0.02] p-3">
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
-          {FILTERS.map((item) => {
-            const count = item.countKey ? counts[item.countKey] : applications.length;
-            return (
-              <button
-                className={`shrink-0 rounded-full px-3.5 py-2.5 text-[0.6rem] font-black uppercase tracking-[0.12em] transition sm:py-2 ${
-                  filter === item.id
-                    ? "bg-[#FF1010] text-white"
-                    : "border border-white/10 text-zinc-400 hover:text-white"
-                }`}
-                key={item.id}
-                onClick={() => setFilter(item.id)}
-                type="button"
-              >
-                {item.label}
-                {typeof count === "number" ? ` (${count})` : ""}
-              </button>
-            );
-          })}
-        </div>
-        <label className="relative block">
+        <label className="relative block min-w-0 lg:ml-auto lg:w-72">
+          <span className="sr-only">Search memberships</span>
           <Search
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"
-            size={14}
+            size={15}
             aria-hidden
           />
           <input
-            className="w-full rounded-xl border border-white/10 bg-black/40 py-2.5 pl-9 pr-3 text-sm text-white outline-none ring-red-500/30 placeholder:text-zinc-500 focus:ring-2"
+            className="min-h-11 w-full rounded-full border border-white/10 bg-black/40 pl-9 pr-3 text-sm text-white outline-none placeholder:text-zinc-500 focus:border-[#FF1010]/60"
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search by name, email, or application number"
+            placeholder="Search name, email or number"
+            type="search"
             value={query}
           />
         </label>
@@ -186,27 +203,32 @@ export function AdminMembershipApplicationsPanel({ embedded = false }: { embedde
 
       {error ? (
         <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
-          <p className="font-bold">Membership applications failed to load.</p>
+          <p className="font-bold">Couldn’t load memberships.</p>
           <p className="mt-2 text-sm text-red-100/80">{error}</p>
           <button
             className="mt-4 rounded-full border border-red-300/30 px-4 py-2 text-xs font-black uppercase tracking-[0.14em]"
             onClick={refresh}
             type="button"
           >
-            Retry
+            Try again
           </button>
         </div>
       ) : null}
 
       {loading ? (
-        <div className="rounded-[1.75rem] border border-white/10 px-5 py-10 text-center text-sm text-zinc-400">
-          Loading queue...
+        <div aria-busy className="space-y-3">
+          {[0, 1, 2].map((key) => (
+            <div className="h-20 animate-pulse rounded-[1.5rem] border border-white/5 bg-white/[0.03]" key={key} />
+          ))}
         </div>
       ) : null}
 
       {!loading && !error && filteredApplications.length === 0 ? (
-        <div className="rounded-[1.75rem] border border-white/10 px-5 py-10 text-center text-sm text-zinc-400">
-          No applications match this filter.
+        <div className="rounded-[1.75rem] border border-white/10 px-5 py-12 text-center">
+          <p className="font-bold text-white">{query.trim() ? "No matches" : "Nothing here"}</p>
+          <p className="mt-1 text-sm text-zinc-500">
+            {query.trim() ? "Try a different name, email or number." : "No memberships with this status."}
+          </p>
         </div>
       ) : null}
 

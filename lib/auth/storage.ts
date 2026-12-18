@@ -228,7 +228,7 @@ function updateStoredProfileLocal(userId: string, input: ProfileUpdateInput): Us
   const updated: StoredUser = {
     ...users[index],
     fullName: input.fullName.trim(),
-    accountType: input.accountType,
+    accountType: input.accountType ?? users[index].accountType,
     gym: input.gym.trim(),
     city: input.city.trim(),
     bio: input.bio.trim(),

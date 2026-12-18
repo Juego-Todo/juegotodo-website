@@ -49,7 +49,8 @@ export type RegisterInput = {
 
 export type ProfileUpdateInput = {
   fullName: string;
-  accountType: AccountType;
+  /** Leave out on self-service saves: only administrators may change account type. */
+  accountType?: AccountType;
   gym: string;
   city: string;
   bio: string;

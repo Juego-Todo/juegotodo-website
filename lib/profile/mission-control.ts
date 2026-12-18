@@ -65,14 +65,19 @@ export const workspaceTabs: { id: WorkspaceTabId; label: string }[] = [
 /** Ops workspace tabs — Administrator and Staff accounts only. */
 export const adminWorkspaceTabs: { id: WorkspaceTabId; label: string }[] = [
   { id: "overview", label: "Overview" },
-  { id: "calendar", label: "Calendar" },
-  { id: "tickets", label: "Tickets" },
-  { id: "shop", label: "Shop" },
+  // People
   { id: "members", label: "Users" },
   { id: "licenses", label: "Licenses" },
   { id: "latayanology", label: "Latayanology" },
+  // Events and sales
+  { id: "calendar", label: "Calendar" },
+  { id: "tickets", label: "Tickets" },
+  { id: "shop", label: "Shop" },
   { id: "settings", label: "Settings" },
 ];
+
+/** Admin tabs that start a new group in the tab bar (a thin divider is drawn before them). */
+export const adminTabGroupStarts: WorkspaceTabId[] = ["members", "calendar", "settings"];
 
 /** Tabs reserved for Administrator or Staff accounts. */
 export const opsRestrictedTabIds: WorkspaceTabId[] = [

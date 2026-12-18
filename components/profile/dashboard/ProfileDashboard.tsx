@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -27,6 +27,7 @@ import type { ProfileIdentity } from "@/lib/profile/identity";
 import type { UserProfile } from "@/lib/auth/types";
 import { buildFighterProfileView } from "@/lib/profile/fighter-profile-view";
 import {
+  adminTabGroupStarts,
   adminWorkspaceTabs,
   canAccessWorkspaceTab,
   deriveMobileTabFromWorkspace,
@@ -369,7 +370,11 @@ export function ProfileDashboard({
               <>
                 <div className="hidden lg:block">
                   <nav aria-label="Workspace tabs" className="flex items-center gap-1 border-b border-white/10 pb-3">
-                    {tabs.map((tab) => (
+                    {tabs.map((tab, index) => (
+                      <Fragment key={tab.id}>
+                      {index > 0 && tabs === adminWorkspaceTabs && adminTabGroupStarts.includes(tab.id) ? (
+                        <span aria-hidden className="mx-1.5 h-5 w-px bg-white/10" />
+                      ) : null}
                       <button
                         aria-current={activeTab === tab.id ? "page" : undefined}
                         className={`inline-flex min-h-10 items-center rounded-full px-4 uppercase transition ${
@@ -377,12 +382,12 @@ export function ProfileDashboard({
                             ? "bg-[#FF1010] text-white shadow-[0_6px_18px_rgba(255,16,16,0.25)]"
                             : "text-zinc-400 hover:bg-white/[0.05] hover:text-white"
                         }`}
-                        key={tab.id}
                         onClick={() => handleTabClick(tab.id)}
                         type="button"
                       >
                         <span className="text-[0.66rem] font-black tracking-[0.12em]">{tab.label}</span>
                       </button>
+                      </Fragment>
                     ))}
                   </nav>
                 </div>

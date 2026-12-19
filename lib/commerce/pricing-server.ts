@@ -1,6 +1,6 @@
 import { shopProducts } from "@/data/shop";
 import { resolveWelcomePromo } from "@/lib/profile/onboarding";
-import { fetchCatalogOverrides } from "@/lib/platform/catalog-server";
+import { fetchCatalogOverrides, fetchRemovedCatalogSlugs } from "@/lib/platform/catalog-server";
 import type { AccountType } from "@/lib/auth/types";
 import type { MembershipTier } from "@/lib/commerce/types";
 import { PROMO_CODES, resolvePromoCode } from "@/lib/commerce/pricing";
@@ -9,9 +9,13 @@ import type { ShopProduct } from "@/data/shop";
 
 async function buildServerProductLookup(): Promise<Map<string, ShopProduct>> {
   const lookup = new Map(shopProducts.map((product) => [product.slug, product]));
-  const remote = await fetchCatalogOverrides();
+  const [remote, removed] = await Promise.all([fetchCatalogOverrides(), fetchRemovedCatalogSlugs()]);
   for (const [slug, product] of Object.entries(remote)) {
     lookup.set(slug, product);
+  }
+  // Products an admin took out of the shop can't be bought.
+  for (const slug of removed) {
+    if (!remote[slug]) lookup.delete(slug);
   }
   return lookup;
 }

@@ -224,6 +224,9 @@ export function getProductBadges(product: ShopProduct) {
 }
 
 export function getStockLabel(stock: number) {
+  if (stock <= 0) {
+    return { label: "Sold out", urgent: true, ships: "Back soon" };
+  }
   if (stock <= 12) {
     return { label: `Only ${stock} left`, urgent: true, ships: "Ships tomorrow" };
   }

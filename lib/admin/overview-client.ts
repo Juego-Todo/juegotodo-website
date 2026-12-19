@@ -47,6 +47,7 @@ async function loadLocalSnapshot(): Promise<OverviewSnapshot> {
     ordersToShip: orders.filter((order) => ["payment_received", "processing", "packed"].includes(order.status)).length,
     newInquiries: 0,
     fighterClaims: 0,
+    lowStock: 0,
     totalMembers: users.length,
     newMembers30d: users.filter((user) => now - new Date(user.createdAt).getTime() <= 30 * 86_400_000).length,
     ordersThisMonth: orders.filter((order) => new Date(order.createdAt).getTime() >= monthStart).length,

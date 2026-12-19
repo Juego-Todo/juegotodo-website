@@ -90,8 +90,40 @@ type OrderRow = {
   payment: Json;
   shipping_address: Json;
   tracking_number: string | null;
+  stock_committed?: boolean;
   created_at: string;
   updated_at: string;
+};
+
+type InventoryRow = {
+  slug: string;
+  on_hand: number;
+  unlimited: boolean;
+  low_stock_at: number;
+  updated_at: string;
+};
+
+type InventoryMovementRow = {
+  id: string;
+  slug: string;
+  delta: number;
+  balance_after: number;
+  reason: string;
+  order_id: string | null;
+  note: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
+type PageViewRow = {
+  id: number;
+  viewed_at: string;
+  day: string;
+  path: string;
+  referrer_host: string | null;
+  device: string;
+  country: string | null;
+  visitor: string;
 };
 
 type LicenseApplicationRow = {
@@ -577,6 +609,9 @@ export type Database = {
       council_records: GenericTable<CouncilRecordRow>;
       coach_roster_links: GenericTable<CoachRosterLinkRow>;
       shop_catalog_products: GenericTable<ShopCatalogProductRow>;
+      inventory: GenericTable<InventoryRow>;
+      inventory_movements: GenericTable<InventoryMovementRow>;
+      page_views: GenericTable<PageViewRow>;
       consultation_bookings: GenericTable<ConsultationBookingRow>;
       promo_codes: GenericTable<PromoCodeRow>;
       fight_records: GenericTable<FightRecordRow>;
@@ -640,6 +675,25 @@ export type Database = {
       };
     };
     Functions: {
+      inventory_adjust: {
+        Args: {
+          p_slug: string;
+          p_delta: number;
+          p_reason: string;
+          p_note?: string | null;
+          p_order?: string | null;
+          p_actor?: string | null;
+        };
+        Returns: number | null;
+      };
+      order_stock_commit: {
+        Args: { p_order: string };
+        Returns: undefined;
+      };
+      order_stock_release: {
+        Args: { p_order: string };
+        Returns: undefined;
+      };
       is_username_available: {
         Args: { check_username: string };
         Returns: boolean;
@@ -667,6 +721,8 @@ export type Database = {
 };
 
 export type {
+  InventoryMovementRow,
+  InventoryRow,
   ApplicationDocumentRow,
   ApplicationHistoryRow,
   ApplicationPaymentRow,

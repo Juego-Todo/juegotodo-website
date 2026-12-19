@@ -3,6 +3,7 @@ import { Bebas_Neue, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { PageViewTracker } from "@/components/PageViewTracker";
 import { Providers } from "@/components/Providers";
 import { buildRootMetadata } from "@/lib/seo/metadata";
 import "./globals.css";
@@ -48,6 +49,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
             <Footer />
           </div>
+          <PageViewTracker />
         </Providers>
       </body>
     </html>

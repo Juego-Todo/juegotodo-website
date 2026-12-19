@@ -9,6 +9,7 @@ import {
   paidAmountMatchesOrder,
 } from "@/lib/paymongo/webhook";
 import { getPayMongoWebhookSecret } from "@/lib/paymongo/config";
+import { commitOrderStock } from "@/lib/commerce/inventory-server";
 import { activateProMembership } from "@/lib/pro/service";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
@@ -126,6 +127,7 @@ async function markOrderPaid(input: {
       return { ok: false, error: activated.error };
     }
   } else {
+    await commitOrderStock(supabase, input.orderId);
     await supabase.from("notifications").insert({
       user_id: orderRow.user_id,
       title: "Payment Confirmed",

@@ -490,7 +490,9 @@ export function UserProfilePage() {
   const ticketsContent = memberRecord.canAccessOpsTabs ? (
     <AdminStoreOrdersPanel embedded mode="tickets" />
   ) : null;
-  const shopView = searchParams.get("view") === "products" ? "products" : "orders";
+  const requestedShopView = searchParams.get("view");
+  const shopView =
+    requestedShopView === "products" || requestedShopView === "inventory" ? requestedShopView : "orders";
   const shopContent = memberRecord.canAccessOpsTabs ? (
     <AdminShopManagerPanel initialView={shopView} />
   ) : null;

@@ -83,22 +83,154 @@ function writeLocalCatalogState(state: CatalogState) {
   window.dispatchEvent(new CustomEvent(CATALOG_CHANGED_EVENT));
 }
 
+export const CATALOG_SYNC_EVENT = "juego-todo:catalog-sync";
+const REMOTE_CACHE_KEY = "juego-todo.shop.catalog-remote";
+
+/** What the database says, on top of the built-in product list. Shared by every visitor. */
+type RemoteCatalog = {
+  products: Record<string, ShopProduct>;
+  removed: string[];
+  stock: Record<string, { onHand: number; unlimited: boolean; lowStockAt: number }>;
+};
+
+let remoteCatalog: RemoteCatalog | null = null;
+let remoteRequest: Promise<void> | null = null;
+
+function isRemoteCatalog(value: unknown): value is RemoteCatalog {
+  const candidate = value as RemoteCatalog | null;
+  return Boolean(
+    candidate &&
+      typeof candidate.products === "object" &&
+      Array.isArray(candidate.removed) &&
+      typeof candidate.stock === "object",
+  );
+}
+
+function readRemoteCache(): RemoteCatalog | null {
+  if (remoteCatalog || typeof window === "undefined") return remoteCatalog;
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(REMOTE_CACHE_KEY) ?? "null") as unknown;
+    remoteCatalog = isRemoteCatalog(parsed) ? parsed : null;
+  } catch {
+    remoteCatalog = null;
+  }
+  return remoteCatalog;
+}
+
+function storeRemote(next: RemoteCatalog) {
+  remoteCatalog = next;
+  try {
+    window.sessionStorage.setItem(REMOTE_CACHE_KEY, JSON.stringify(next));
+  } catch {
+    // Storage full or blocked: the in-memory copy still works.
+  }
+  window.dispatchEvent(new CustomEvent(CATALOG_CHANGED_EVENT));
+}
+
+/** Load saved product changes and live stock. Runs once per page load unless forced. */
+export function loadRemoteCatalog(force = false): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (remoteRequest && !force) return remoteRequest;
+  remoteRequest = fetch("/api/catalog/overrides", { cache: "no-store" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((payload: unknown) => {
+      if (isRemoteCatalog(payload)) storeRemote(payload);
+    })
+    .catch(() => undefined);
+  return remoteRequest;
+}
+
+function reportSync(ok: boolean, message: string) {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(CATALOG_SYNC_EVENT, { detail: { ok, message } }));
+}
+
+async function readError(response: Response, fallback: string) {
+  const payload = (await response.json().catch(() => ({}))) as { error?: string };
+  return payload.error || fallback;
+}
+
+/** After the database has a change, this browser no longer needs its own pending copy. */
+function clearLocalPending(slug: string) {
+  const state = readLocalCatalogState();
+  delete state.overrides[slug];
+  state.customProducts = state.customProducts.filter((product) => product.slug !== slug);
+  state.removedSlugs = state.removedSlugs.filter((value) => value !== slug);
+  writeLocalCatalogState(state);
+}
+
 function queueCatalogRemoteUpsert(product: ShopProduct) {
   if (typeof window === "undefined") return;
 
-  void fetch("/api/catalog/overrides", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ slug: product.slug, product }),
-  }).catch(() => undefined);
+  void (async () => {
+    const { adminFetch } = await import("@/lib/auth/admin-fetch");
+    const response = await adminFetch("/api/catalog/overrides", {
+      method: "POST",
+      body: JSON.stringify({ slug: product.slug, product }),
+    });
+    if (!response.ok) {
+      reportSync(false, await readError(response, "Couldn’t save the product. Your change is only on this device."));
+      return;
+    }
+    const current = readRemoteCache() ?? { products: {}, removed: [], stock: {} };
+    storeRemote({
+      ...current,
+      products: { ...current.products, [product.slug]: product },
+      removed: current.removed.filter((slug) => slug !== product.slug),
+      stock: current.stock[product.slug]
+        ? current.stock
+        : { ...current.stock, [product.slug]: { onHand: 0, unlimited: Boolean(product.digital), lowStockAt: 5 } },
+    });
+    clearLocalPending(product.slug);
+    reportSync(true, "Saved. The shop is updated.");
+  })().catch(() => reportSync(false, "Couldn’t reach the server. Your change is only on this device."));
 }
 
 function queueCatalogRemoteDeactivate(slug: string) {
   if (typeof window === "undefined") return;
 
-  void fetch(`/api/catalog/overrides?slug=${encodeURIComponent(slug)}`, {
-    method: "DELETE",
-  }).catch(() => undefined);
+  void (async () => {
+    const { adminFetch } = await import("@/lib/auth/admin-fetch");
+    const response = await adminFetch(`/api/catalog/overrides?slug=${encodeURIComponent(slug)}`, { method: "DELETE" });
+    if (!response.ok) {
+      reportSync(false, await readError(response, "Couldn’t remove the product from the shop."));
+      return;
+    }
+    const current = readRemoteCache() ?? { products: {}, removed: [], stock: {} };
+    const products = { ...current.products };
+    delete products[slug];
+    storeRemote({ ...current, products, removed: [...new Set([...current.removed, slug])] });
+    clearLocalPending(slug);
+    reportSync(true, "Removed from the shop.");
+  })().catch(() => reportSync(false, "Couldn’t reach the server."));
+}
+
+/** Change a product's stock with a reason. Resolves with the new count. */
+export async function adjustInventory(input: {
+  slug: string;
+  delta: number;
+  reason: "restock" | "damaged" | "correction";
+  note?: string;
+}): Promise<number> {
+  const { adminFetch } = await import("@/lib/auth/admin-fetch");
+  const response = await adminFetch("/api/admin/inventory", { method: "POST", body: JSON.stringify(input) });
+  if (!response.ok) throw new Error(await readError(response, "Couldn’t change the stock."));
+  const payload = (await response.json()) as { onHand: number };
+  const current = readRemoteCache() ?? { products: {}, removed: [], stock: {} };
+  const previous = current.stock[input.slug];
+  storeRemote({
+    ...current,
+    stock: {
+      ...current.stock,
+      [input.slug]: { onHand: payload.onHand, unlimited: false, lowStockAt: previous?.lowStockAt ?? 5 },
+    },
+  });
+  return payload.onHand;
+}
+
+/** Live stock for one product, or undefined before stock has loaded. */
+export function getLiveStock(slug: string) {
+  return readRemoteCache()?.stock[slug];
 }
 
 function applyOverride(product: ShopProduct, override?: Partial<ShopProduct>): ShopProduct {
@@ -135,8 +267,28 @@ export function getCatalogState(): CatalogState {
   return readLocalCatalogState();
 }
 
+function applyRemoteCatalog(base: ShopProduct[], remote: RemoteCatalog | null): ShopProduct[] {
+  if (!remote) return base;
+  const removed = new Set(remote.removed);
+  const bySlug = new Map(base.filter((product) => !removed.has(product.slug)).map((product) => [product.slug, product]));
+  for (const [slug, product] of Object.entries(remote.products)) {
+    bySlug.set(slug, { ...bySlug.get(slug), ...product, slug });
+  }
+  return Array.from(bySlug.values());
+}
+
+function applyLiveStock(products: ShopProduct[], remote: RemoteCatalog | null): ShopProduct[] {
+  if (!remote) return products;
+  return products.map((product) => {
+    const level = remote.stock[product.slug];
+    return level && !level.unlimited ? { ...product, stock: Math.max(0, level.onHand) } : product;
+  });
+}
+
 export function getLiveShopProducts(): ShopProduct[] {
-  return mergeCatalogState(shopProducts, getCatalogState());
+  const remote = readRemoteCache();
+  // Built-in list, then saved changes, then this device's unsaved edits, then live stock (stock is never edited locally).
+  return applyLiveStock(mergeCatalogState(applyRemoteCatalog(shopProducts, remote), getCatalogState()), remote);
 }
 
 /** Public shop catalog — hides products that would render placeholder visuals. */
@@ -271,34 +423,6 @@ export function upsertCatalogProduct(input: CatalogProductInput, slug?: string):
   return saved;
 }
 
-export function updateCatalogStock(slug: string, stock: number): ShopProduct | undefined {
-  const state = getCatalogState();
-  const nextStock = Math.max(0, Math.round(stock));
-  const customIndex = state.customProducts.findIndex((product) => product.slug === slug);
-
-  if (customIndex >= 0) {
-    state.customProducts[customIndex] = {
-      ...state.customProducts[customIndex],
-      stock: nextStock,
-    };
-  } else if (shopProducts.some((product) => product.slug === slug)) {
-    state.overrides[slug] = {
-      ...state.overrides[slug],
-      stock: nextStock,
-    };
-  } else {
-    return undefined;
-  }
-
-  state.removedSlugs = state.removedSlugs.filter((value) => value !== slug);
-  writeLocalCatalogState(state);
-  const saved = getLiveShopProduct(slug);
-  if (saved) {
-    queueCatalogRemoteUpsert(saved);
-  }
-  return saved;
-}
-
 export function removeCatalogProduct(slug: string) {
   const state = getCatalogState();
   const customIndex = state.customProducts.findIndex((product) => product.slug === slug);
@@ -318,6 +442,8 @@ export function restoreCatalogProduct(slug: string) {
   const state = getCatalogState();
   state.removedSlugs = state.removedSlugs.filter((value) => value !== slug);
   writeLocalCatalogState(state);
+  const product = shopProducts.find((item) => item.slug === slug);
+  if (product) queueCatalogRemoteUpsert(applyOverride(product, state.overrides[slug]));
 }
 
 export function resetCatalogState() {
@@ -330,6 +456,7 @@ export function subscribeCatalogChanges(onChange: () => void) {
   }
 
   const handler = () => onChange();
+  void loadRemoteCatalog();
   window.addEventListener(CATALOG_CHANGED_EVENT, handler);
   window.addEventListener("storage", handler);
   return () => {

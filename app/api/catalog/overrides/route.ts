@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { fetchCatalogOverrides, upsertCatalogProduct, deactivateCatalogProduct } from "@/lib/platform/catalog-server";
+import { fetchCatalogSnapshot, upsertCatalogProduct, deactivateCatalogProduct } from "@/lib/platform/catalog-server";
 import { requirePlatformAdmin } from "@/lib/platform/auth";
 import type { ShopProduct } from "@/data/shop";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   try {
-    const products = await fetchCatalogOverrides();
-    return NextResponse.json({ products });
+    const snapshot = await fetchCatalogSnapshot();
+    return NextResponse.json(snapshot, { headers: { "Cache-Control": "no-store" } });
   } catch (caught) {
     return NextResponse.json(
       { error: caught instanceof Error ? caught.message : "Unable to load catalog overrides." },
@@ -26,6 +28,10 @@ export async function POST(request: Request) {
     }
 
     await upsertCatalogProduct(body.slug.trim(), body.product, auth.user.id);
+    // Make sure every product has a stock row (new products start at zero; change it in Inventory).
+    await auth.serviceClient
+      .from("inventory")
+      .upsert({ slug: body.slug.trim(), on_hand: 0, unlimited: Boolean(body.product.digital) }, { onConflict: "slug", ignoreDuplicates: true });
     return NextResponse.json({ ok: true });
   } catch (caught) {
     return NextResponse.json(

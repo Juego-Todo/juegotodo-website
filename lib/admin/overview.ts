@@ -11,6 +11,8 @@ export type OverviewSnapshot = {
   ordersToShip: number;
   newInquiries: number;
   fighterClaims: number;
+  /** Products at or below their low-stock level (sold out included). Older cached snapshots may lack it. */
+  lowStock?: number;
   totalMembers: number;
   newMembers30d: number;
   ordersThisMonth: number;
@@ -27,7 +29,8 @@ export type OverviewTaskId =
   | "orders-verify"
   | "orders-ship"
   | "inquiries"
-  | "fighter-claims";
+  | "fighter-claims"
+  | "low-stock";
 
 export type OverviewTask = {
   id: OverviewTaskId;
@@ -101,6 +104,14 @@ export function buildOverviewTasks(s: OverviewSnapshot): OverviewTask[] {
       title: `${plural(s.fighterClaims, "fighter profile claim", "fighter profile claims")} to review`,
       detail: "People asking to link a Latayanology fighter profile to their account.",
       href: "/profile?tab=latayanology&section=claims",
+    },
+    {
+      id: "low-stock",
+      name: "Stock",
+      count: s.lowStock ?? 0,
+      title: `${plural(s.lowStock ?? 0, "product", "products")} low or sold out`,
+      detail: "Restock or update the count in Inventory.",
+      href: "/profile?tab=shop&view=inventory",
     },
   ];
 }

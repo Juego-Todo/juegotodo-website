@@ -5,6 +5,7 @@ import type { AccountType } from "@/lib/auth/types";
 import { mapOrder } from "@/lib/commerce/supabase";
 import { generateOrderNumber } from "@/lib/commerce/order-number";
 import { generatePaymentReference } from "@/lib/commerce/pricing";
+import { checkCartStock } from "@/lib/commerce/inventory-server";
 import { calculateLineItemsServer } from "@/lib/commerce/pricing-server";
 import { userHasActiveProMembership } from "@/lib/pro/entitlement";
 import type {
@@ -92,6 +93,14 @@ export async function POST(request: NextRequest) {
   }
   if (pricedTotals.items.length === 0) {
     return NextResponse.json({ error: "Cart items are no longer available." }, { status: 400 });
+  }
+
+  const stockProblem = await checkCartStock(
+    service,
+    pricedTotals.items.map((item) => ({ productSlug: item.productSlug, quantity: item.quantity, name: item.name })),
+  );
+  if (stockProblem) {
+    return NextResponse.json({ error: stockProblem }, { status: 409 });
   }
 
   const totals = applyFulfillment(pricedTotals, fulfillment);

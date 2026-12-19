@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminServiceClient } from "@/lib/auth/admin-route";
+import { commitOrderStock, releaseOrderStock } from "@/lib/commerce/inventory-server";
 import { mapOrder } from "@/lib/commerce/supabase";
 import type { OrderPayment, OrderStatus, PaymentStatus } from "@/lib/commerce/types";
 import { orderStatusLabels } from "@/lib/commerce/types";
@@ -136,6 +137,13 @@ export async function PATCH(request: Request) {
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  // Stock follows the payment: out when it's approved, back in if a paid order is cancelled.
+  if (body.action === "approve_payment") {
+    await commitOrderStock(admin.serviceClient, body.orderId);
+  } else if (nextStatus === "cancelled") {
+    await releaseOrderStock(admin.serviceClient, body.orderId);
   }
 
   await admin.serviceClient.from("notifications").insert({

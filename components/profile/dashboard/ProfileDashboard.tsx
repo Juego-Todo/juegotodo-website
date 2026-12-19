@@ -263,7 +263,7 @@ export function ProfileDashboard({
           overviewSnapshot.membershipPayments +
           overviewSnapshot.membershipReviews,
         latayanology: overviewSnapshot.fighterClaims,
-        shop: overviewSnapshot.ordersToVerify + overviewSnapshot.ordersToShip,
+        shop: overviewSnapshot.ordersToVerify + overviewSnapshot.ordersToShip + (overviewSnapshot.lowStock ?? 0),
       }
     : {};
 

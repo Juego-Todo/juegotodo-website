@@ -11,7 +11,10 @@ export function getProductCardBadge(product: ShopProduct): string {
   if (product.eventTicket) {
     return product.badge ?? "On Sale";
   }
-  if (product.stock <= 12) {
+  if (!product.digital && product.stock <= 0) {
+    return "Sold Out";
+  }
+  if (!product.digital && product.stock <= 12) {
     return `Only ${product.stock} Left`;
   }
   if (newArrivalSlugs.includes(product.slug as (typeof newArrivalSlugs)[number])) {

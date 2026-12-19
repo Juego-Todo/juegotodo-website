@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowUp,
   ArrowUpDown,
+  Boxes,
   ChevronRight,
   Layers,
   Minus,
@@ -16,21 +17,23 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
+import { AdminInventoryPanel } from "@/components/admin/AdminInventoryPanel";
 import { AdminStoreOrdersPanel } from "@/components/admin/AdminStoreOrdersPanel";
 import type { ProductVariantGroup, ShopProduct } from "@/data/shop";
 import {
+  adjustInventory,
+  CATALOG_SYNC_EVENT,
   getLiveShopProducts,
   isCustomCatalogProduct,
   removeCatalogProduct,
   slugifyProductName,
   subscribeCatalogChanges,
-  updateCatalogStock,
   upsertCatalogProduct,
   type CatalogProductInput,
 } from "@/lib/commerce/catalog-store";
 import { shopCategoryLabels, type ShopCategory } from "@/lib/commerce/types";
 
-type ShopView = "products" | "orders";
+type ShopView = "products" | "orders" | "inventory";
 type ProductSortKey = "name" | "category" | "price" | "variants" | "stock";
 type SortDirection = "asc" | "desc";
 
@@ -374,7 +377,7 @@ function ProductEditorPage({
     }
     setError("");
 
-    upsertCatalogProduct(
+    const saved = upsertCatalogProduct(
       {
         ...form,
         searchTags: tagsText
@@ -389,6 +392,12 @@ function ProductEditorPage({
       },
       slug,
     );
+    // New products: the starting stock goes in as a restock so it shows in the history.
+    if (!slug && form.stock > 0) {
+      void adjustInventory({ slug: saved.slug, delta: Math.round(form.stock), reason: "restock", note: "Starting stock" }).catch(
+        (caught: unknown) => setError(caught instanceof Error ? caught.message : "Couldn’t set the starting stock."),
+      );
+    }
     onSaved();
 
     if (stayOnPage) {
@@ -588,16 +597,23 @@ function ProductEditorPage({
           </EditorCard>
 
           <EditorCard title="Inventory">
-            <label className="block">
-              <span className={fieldLabelClass()}>Quantity in stock</span>
-              <input
-                className={inputClass}
-                min={0}
-                onChange={(event) => set("stock", Number(event.target.value) || 0)}
-                type="number"
-                value={form.stock}
-              />
-            </label>
+            {slug ? (
+              <p className="text-sm text-zinc-300">
+                {form.digital ? "Digital — never runs out." : `${form.stock} in stock.`}{" "}
+                <span className="text-zinc-500">Change stock in the Inventory view so every change is recorded.</span>
+              </p>
+            ) : (
+              <label className="block">
+                <span className={fieldLabelClass()}>Starting stock</span>
+                <input
+                  className={inputClass}
+                  min={0}
+                  onChange={(event) => set("stock", Number(event.target.value) || 0)}
+                  type="number"
+                  value={form.stock}
+                />
+              </label>
+            )}
             <label className="flex items-center gap-2 text-sm text-zinc-300">
               <input
                 checked={Boolean(form.digital)}
@@ -673,6 +689,22 @@ export function AdminShopManagerPanel({ initialView = "orders" }: { initialView?
   const [sortKey, setSortKey] = useState<ProductSortKey>("name");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [editor, setEditor] = useState<{ slug?: string; form: EditorForm } | null>(null);
+  const [syncNotice, setSyncNotice] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    let timer = 0;
+    function onSync(event: Event) {
+      const detail = (event as CustomEvent<{ ok: boolean; message: string }>).detail;
+      setSyncNotice(detail);
+      window.clearTimeout(timer);
+      if (detail.ok) timer = window.setTimeout(() => setSyncNotice(null), 3000);
+    }
+    window.addEventListener(CATALOG_SYNC_EVENT, onSync);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(CATALOG_SYNC_EVENT, onSync);
+    };
+  }, []);
 
   function refresh() {
     setProducts(getLiveShopProducts());
@@ -723,8 +755,6 @@ export function AdminShopManagerPanel({ initialView = "orders" }: { initialView?
     return next;
   }, [products, query, category, sortKey, sortDirection]);
 
-  const lowStock = products.filter((product) => product.stock > 0 && product.stock <= 5).length;
-  const outOfStock = products.filter((product) => product.stock <= 0).length;
 
   function handleDelete(product: ShopProduct) {
     const label = isCustomCatalogProduct(product.slug) ? "delete" : "remove from shop";
@@ -754,6 +784,7 @@ export function AdminShopManagerPanel({ initialView = "orders" }: { initialView?
             [
               { id: "orders", label: "Orders", icon: ShoppingBag },
               { id: "products", label: "Products", icon: Package },
+              { id: "inventory", label: "Inventory", icon: Boxes },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -774,25 +805,25 @@ export function AdminShopManagerPanel({ initialView = "orders" }: { initialView?
         </div>
       </div>
 
+      {syncNotice ? (
+        <p
+          className={`rounded-2xl border px-4 py-3 text-sm ${
+            syncNotice.ok
+              ? "border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-100"
+              : "border-red-500/30 bg-red-500/10 text-red-100"
+          }`}
+          role={syncNotice.ok ? "status" : "alert"}
+        >
+          {syncNotice.message}
+        </p>
+      ) : null}
+
       {view === "orders" ? (
         <AdminStoreOrdersPanel embedded mode="all" />
+      ) : view === "inventory" ? (
+        <AdminInventoryPanel />
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-[1.25rem] border border-white/10 bg-white/[0.02] px-4 py-4">
-              <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-zinc-500">Products</p>
-              <p className="font-display mt-1 text-3xl text-white">{products.length}</p>
-            </div>
-            <div className="rounded-[1.25rem] border border-amber-500/20 bg-amber-500/[0.06] px-4 py-4">
-              <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-amber-200/70">Low Stock</p>
-              <p className="font-display mt-1 text-3xl text-white">{lowStock}</p>
-            </div>
-            <div className="rounded-[1.25rem] border border-red-500/20 bg-red-500/[0.06] px-4 py-4">
-              <p className="text-[0.58rem] font-black uppercase tracking-[0.16em] text-red-300/70">Out of Stock</p>
-              <p className="font-display mt-1 text-3xl text-white">{outOfStock}</p>
-            </div>
-          </div>
-
           <div className="flex flex-col gap-3 rounded-[1.5rem] border border-white/10 bg-white/[0.02] p-3 sm:flex-row sm:items-center">
             <label className="relative block min-w-0 flex-1">
               <Search
@@ -937,33 +968,16 @@ export function AdminShopManagerPanel({ initialView = "orders" }: { initialView?
                           <span className="mb-0.5 block text-[0.55rem] font-black uppercase tracking-[0.14em] text-zinc-600 sm:hidden">
                             Stock
                           </span>
-                          <div className="flex items-center gap-2">
-                            <button
-                              aria-label={`Decrease stock for ${product.name}`}
-                              className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 text-zinc-400 transition hover:text-white sm:h-8 sm:w-8"
-                              onClick={() => {
-                                updateCatalogStock(product.slug, product.stock - 1);
-                                refresh();
-                              }}
-                              type="button"
-                            >
-                              <Minus size={14} />
-                            </button>
-                            <span className={`min-w-8 text-center text-sm font-bold ${stockTone(product.stock)}`}>
-                              {product.stock}
-                            </span>
-                            <button
-                              aria-label={`Increase stock for ${product.name}`}
-                              className="grid h-10 w-10 place-items-center rounded-lg border border-white/10 text-zinc-400 transition hover:text-white sm:h-8 sm:w-8"
-                              onClick={() => {
-                                updateCatalogStock(product.slug, product.stock + 1);
-                                refresh();
-                              }}
-                              type="button"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
+                          <button
+                            aria-label={`Change stock for ${product.name}`}
+                            className={`rounded-lg px-1 text-sm font-bold underline-offset-4 hover:underline ${
+                              product.digital ? "text-zinc-500" : stockTone(product.stock)
+                            }`}
+                            onClick={() => setView("inventory")}
+                            type="button"
+                          >
+                            {product.digital ? "Unlimited" : product.stock}
+                          </button>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 sm:justify-end">

@@ -25,7 +25,15 @@ test("open tasks come first, biggest queue first, with correct plurals", () => {
   assert.equal(openTotal, 6);
   assert.equal(open[0].title, "3 new inquiries to answer");
   assert.equal(open[2].title, "1 shop payment to confirm");
-  assert.equal(clear.length, 4);
+  assert.equal(clear.length, 5);
+});
+
+test("low stock shows as a task that opens Inventory; older snapshots without it stay clear", () => {
+  const { open } = splitOverviewTasks(buildOverviewTasks({ ...base, lowStock: 1 }));
+  const stock = open.find((task) => task.id === "low-stock");
+  assert.equal(stock?.title, "1 product low or sold out");
+  assert.equal(stock?.href, "/profile?tab=shop&view=inventory");
+  assert.equal(splitOverviewTasks(buildOverviewTasks(base)).open.some((task) => task.id === "low-stock"), false);
 });
 
 test("an empty queue is all clear", () => {

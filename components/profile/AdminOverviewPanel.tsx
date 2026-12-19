@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Boxes,
   CalendarDays,
   Check,
   ChevronRight,
@@ -36,6 +37,7 @@ const TASK_ICONS: Record<OverviewTaskId, LucideIcon> = {
   "orders-ship": Package,
   inquiries: Mail,
   "fighter-claims": UserCheck,
+  "low-stock": Boxes,
 };
 
 function formatEventDate(value: string | null) {

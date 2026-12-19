@@ -34,6 +34,7 @@ export async function loadOverviewSnapshot(client: SupabaseClient): Promise<Over
     ordersThisMonth,
     upcomingEvents,
     fighters,
+    inventory,
     nextEvent,
   ] = await Promise.all([
     client
@@ -60,6 +61,7 @@ export async function loadOverviewSnapshot(client: SupabaseClient): Promise<Over
     client.from("orders").select("id", head).gte("created_at", monthStart).neq("status", "cancelled"),
     client.from("calendar_events").select("id", head).eq("published", true).gte("event_date", today),
     client.from("fighters").select("id", head),
+    client.from("inventory").select("on_hand, low_stock_at").eq("unlimited", false),
     client
       .from("calendar_events")
       .select("title, event_date")
@@ -78,6 +80,7 @@ export async function loadOverviewSnapshot(client: SupabaseClient): Promise<Over
     ordersToShip: countOf(ordersToShip, "orders to ship"),
     newInquiries: countOf(newInquiries, "inquiries"),
     fighterClaims: countOf(fighterClaims, "fighter claims"),
+    lowStock: (inventory.data ?? []).filter((row) => row.on_hand <= row.low_stock_at).length,
     totalMembers: countOf(totalMembers, "members"),
     newMembers30d: countOf(newMembers, "new members"),
     ordersThisMonth: countOf(ordersThisMonth, "orders this month"),
